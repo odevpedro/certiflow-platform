@@ -1,0 +1,102 @@
+<div class="plan-container">
+  <app-page-header title="Plan & Usage" subtitle="Your subscription and resource usage"></app-page-header>
+
+  <div class="loading-shade" *ngIf="isLoading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="tenant && !isLoading">
+    <mat-card class="mb-2">
+      <mat-card-content>
+        <div class="plan-header">
+          <div class="plan-name">{{ tenant.subscription?.plan?.name || 'Current Plan' }}</div>
+          <div class="plan-price">
+            {{ tenant.subscription?.plan?.price | currency:'USD' }}
+            <span>/month</span>
+          </div>
+          <div class="plan-status">
+            <span class="status-badge" [class.status-badge-active]="tenant.subscription?.status === 'ACTIVE'" [class.status-badge-warning]="tenant.subscription?.status === 'TRIAL'">
+              {{ tenant.subscription?.status | statusLabel }}
+            </span>
+          </div>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <div class="subscription-info mt-2">
+          <div class="flex-row">
+            <div class="flex-grow">
+              <div class="label">Period</div>
+              <div class="value">
+                {{ tenant.subscription?.startDate | dateFormat:'date' }} -
+                {{ tenant.subscription?.endDate | dateFormat:'date' }}
+              </div>
+            </div>
+            <div class="text-right" *ngIf="tenant.subscription?.autoRenew">
+              <div class="label">Auto Renew</div>
+              <mat-icon color="primary">check_circle</mat-icon>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="mb-2">
+      <mat-card-header>
+        <mat-card-title>Resource Usage</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="usage-grid">
+          <div class="usage-item">
+            <div class="usage-header">
+              <span class="usage-label">Suppliers</span>
+              <span class="usage-value">{{ tenant.usage?.supplierCount || 0 }} / {{ tenant.subscription?.plan?.maxSuppliers || 0 }}</span>
+            </div>
+            <mat-progress-bar mode="determinate" [value]="getUsagePercent(tenant.usage?.supplierCount || 0, tenant.subscription?.plan?.maxSuppliers || 1)" [color]="getUsageColor(tenant.usage?.supplierCount || 0, tenant.subscription?.plan?.maxSuppliers || 1)"></mat-progress-bar>
+          </div>
+
+          <div class="usage-item">
+            <div class="usage-header">
+              <span class="usage-label">Documents</span>
+              <span class="usage-value">{{ tenant.usage?.documentCount || 0 }} / {{ tenant.subscription?.plan?.maxDocuments || 0 }}</span>
+            </div>
+            <mat-progress-bar mode="determinate" [value]="getUsagePercent(tenant.usage?.documentCount || 0, tenant.subscription?.plan?.maxDocuments || 1)" [color]="getUsageColor(tenant.usage?.documentCount || 0, tenant.subscription?.plan?.maxDocuments || 1)"></mat-progress-bar>
+          </div>
+
+          <div class="usage-item">
+            <div class="usage-header">
+              <span class="usage-label">Storage</span>
+              <span class="usage-value">{{ (tenant.usage?.storageUsed || 0) / 1073741824 | number:'1.1-1' }}GB / {{ (tenant.subscription?.plan?.maxStorage || 0) / 1073741824 }}GB</span>
+            </div>
+            <mat-progress-bar mode="determinate" [value]="getUsagePercent(tenant.usage?.storageUsed || 0, tenant.subscription?.plan?.maxStorage || 1)" [color]="getUsageColor(tenant.usage?.storageUsed || 0, tenant.subscription?.plan?.maxStorage || 1)"></mat-progress-bar>
+          </div>
+
+          <div class="usage-item">
+            <div class="usage-header">
+              <span class="usage-label">Users</span>
+              <span class="usage-value">{{ tenant.usage?.userCount || 0 }} / {{ tenant.subscription?.plan?.maxUsers || 0 }}</span>
+            </div>
+            <mat-progress-bar mode="determinate" [value]="getUsagePercent(tenant.usage?.userCount || 0, tenant.subscription?.plan?.maxUsers || 1)" [color]="getUsageColor(tenant.usage?.userCount || 0, tenant.subscription?.plan?.maxUsers || 1)"></mat-progress-bar>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Features</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="feature-list" *ngIf="tenant.subscription?.plan?.features?.length">
+          <div class="feature-item" *ngFor="let feature of tenant.subscription?.plan?.features">
+            <mat-icon>{{ feature.enabled ? 'check_circle' : 'cancel' }}</mat-icon>
+            <span>{{ feature.name }}</span>
+          </div>
+        </div>
+        <div *ngIf="!tenant.subscription?.plan?.features?.length" class="no-data text-center p-2">
+          No feature information available
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

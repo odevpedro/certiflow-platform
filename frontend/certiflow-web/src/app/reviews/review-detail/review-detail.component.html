@@ -1,0 +1,148 @@
+<div class="review-detail">
+  <div class="detail-header flex-row gap-1 mb-2">
+    <button mat-icon-button (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <app-page-header
+      *ngIf="review"
+      [title]="'Review: ' + review.documentName"
+      [subtitle]="'Supplier: ' + review.supplierName"
+    ></app-page-header>
+  </div>
+
+  <div class="loading-container" *ngIf="isLoading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="review && !isLoading" class="review-grid">
+    <div class="preview-section">
+      <mat-card class="preview-card">
+        <mat-card-header>
+          <mat-card-title>Document Preview</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div *ngIf="documentUrl" class="preview-frame">
+            <iframe [src]="documentUrl" frameborder="0" width="100%" height="500"></iframe>
+          </div>
+          <div *ngIf="!documentUrl" class="no-preview">
+            <mat-icon>picture_as_pdf</mat-icon>
+            <p>Preview not available</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="info-section">
+      <mat-card class="info-card">
+        <mat-card-header>
+          <mat-card-title>Document Info</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="info-row">
+            <span class="info-label">Document</span>
+            <span class="info-value">{{ review.documentName }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Supplier</span>
+            <span class="info-value">{{ review.supplierName }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Version</span>
+            <span class="info-value">v{{ review.documentVersion }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Status</span>
+            <span class="info-value">
+              <app-status-badge [status]="review.status" type="review"></app-status-badge>
+            </span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Priority</span>
+            <span class="info-value">{{ review.priority | statusLabel }}</span>
+          </div>
+          <div class="info-row" *ngIf="review.assignedToName">
+            <span class="info-label">Assignee</span>
+            <span class="info-value">{{ review.assignedToName }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Created</span>
+            <span class="info-value">{{ review.createdAt | dateFormat:'medium' }}</span>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="actions-card mt-2" *ngIf="review.status === 'PENDING' || review.status === 'IN_REVIEW'">
+        <mat-card-header>
+          <mat-card-title>Review Decision</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Comment (optional)</mat-label>
+            <textarea matInput [formControl]="reviewForm.get('comment')!" rows="3" placeholder="Add a comment..."></textarea>
+          </mat-form-field>
+
+          <div *ngIf="!showRejectForm" class="decision-buttons">
+            <button
+              mat-raised-button
+              color="primary"
+              (click)="approve()"
+              [disabled]="isSubmitting"
+            >
+              <mat-icon>check_circle</mat-icon>
+              Approve
+            </button>
+            <button
+              mat-raised-button
+              color="warn"
+              (click)="showReject()"
+              [disabled]="isSubmitting"
+            >
+              <mat-icon>cancel</mat-icon>
+              Reject
+            </button>
+          </div>
+
+          <div *ngIf="showRejectForm" class="reject-form">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Rejection Reason</mat-label>
+              <mat-select [formControl]="rejectForm.get('reason')!">
+                <mat-option value="INCOMPLETE">Incomplete Document</mat-option>
+                <mat-option value="EXPIRED">Expired Document</mat-option>
+                <mat-option value="INVALID">Invalid Document</mat-option>
+                <mat-option value="UNREADABLE">Unreadable Document</mat-option>
+                <mat-option value="WRONG_DOCUMENT">Wrong Document Type</mat-option>
+                <mat-option value="OTHER">Other</mat-option>
+              </mat-select>
+              <mat-error *ngIf="rejectForm.get('reason')?.hasError('required')">
+                Reason is required
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Additional Comment</mat-label>
+              <textarea matInput [formControl]="rejectForm.get('comment')!" rows="2"></textarea>
+            </mat-form-field>
+
+            <div class="decision-buttons">
+              <button mat-raised-button color="warn" (click)="reject()" [disabled]="rejectForm.invalid || isSubmitting">
+                <mat-spinner *ngIf="isSubmitting" diameter="20"></mat-spinner>
+                <span *ngIf="!isSubmitting">Confirm Rejection</span>
+              </button>
+              <button mat-button (click)="cancelReject()">Cancel</button>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="status-card mt-2" *ngIf="review.status === 'APPROVED' || review.status === 'REJECTED'">
+        <mat-card-content class="text-center">
+          <mat-icon [color]="review.status === 'APPROVED' ? 'primary' : 'warn'" style="font-size: 48px; width: 48px; height: 48px;">
+            {{ review.status === 'APPROVED' ? 'check_circle' : 'cancel' }}
+          </mat-icon>
+          <h3>{{ review.status === 'APPROVED' ? 'Approved' : 'Rejected' }}</h3>
+          <p *ngIf="review.comment">{{ review.comment }}</p>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+</div>

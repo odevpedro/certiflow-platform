@@ -1,0 +1,105 @@
+<div class="review-queue">
+  <app-page-header title="Review Queue" subtitle="Document review tasks">
+    <button mat-stroked-button (click)="loadReviews()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </app-page-header>
+
+  <mat-card>
+    <mat-card-content>
+      <div class="filters-row">
+        <mat-form-field appearance="outline" class="filter-search">
+          <mat-label>Search</mat-label>
+          <input matInput [formControl]="searchControl" placeholder="Supplier or document..." />
+          <mat-icon matPrefix>search</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-select">
+          <mat-label>Status</mat-label>
+          <mat-select [formControl]="statusFilter">
+            <mat-option value="">All</mat-option>
+            <mat-option *ngFor="let s of reviewStatuses" [value]="s">{{ s | statusLabel }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-select">
+          <mat-label>Priority</mat-label>
+          <mat-select [formControl]="priorityFilter">
+            <mat-option value="">All</mat-option>
+            <mat-option *ngFor="let p of priorities" [value]="p">{{ p | statusLabel }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="loading-shade" *ngIf="isLoading">
+        <mat-spinner diameter="32"></mat-spinner>
+      </div>
+
+      <table mat-table [dataSource]="dataSource" matSort class="full-width">
+        <ng-container matColumnDef="supplierName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Supplier</th>
+          <td mat-cell *matCellDef="let review">{{ review.supplierName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="documentName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Document</th>
+          <td mat-cell *matCellDef="let review">{{ review.documentName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="priority">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Priority</th>
+          <td mat-cell *matCellDef="let review">
+            <mat-chip [color]="getPriorityColor(review.priority)" selected class="priority-chip">
+              {{ review.priority | statusLabel }}
+            </mat-chip>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let review">
+            <app-status-badge [status]="review.status" type="review"></app-status-badge>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="assignedToName">
+          <th mat-header-cell *matHeaderCellDef>Assignee</th>
+          <td mat-cell *matCellDef="let review">{{ review.assignedToName || '-' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Created</th>
+          <td mat-cell *matCellDef="let review">{{ review.createdAt | dateFormat:'short' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let review">
+            <button mat-icon-button (click)="openReview(review.id)" matTooltip="Review document">
+              <mat-icon>rate_review</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" (click)="openReview(row.id)"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell text-center" [attr.colspan]="displayedColumns.length">
+            <app-empty-state icon="rate_review" title="No reviews pending" description="All caught up! No documents waiting for review"></app-empty-state>
+          </td>
+        </tr>
+      </table>
+
+      <mat-paginator
+        [length]="totalElements"
+        [pageSize]="pageSize"
+        [pageIndex]="pageIndex"
+        [pageSizeOptions]="[5, 10, 25, 50]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      ></mat-paginator>
+    </mat-card-content>
+  </mat-card>
+</div>

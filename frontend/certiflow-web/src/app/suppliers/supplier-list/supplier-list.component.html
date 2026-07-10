@@ -1,0 +1,148 @@
+<div class="supplier-list">
+  <app-page-header title="Suppliers" subtitle="Manage your supplier base">
+    <button mat-raised-button color="primary" (click)="createSupplier()">
+      <mat-icon>add</mat-icon>
+      New Supplier
+    </button>
+  </app-page-header>
+
+  <mat-card>
+    <mat-card-content>
+      <div class="filters-row">
+        <mat-form-field appearance="outline" class="filter-search">
+          <mat-label>Search</mat-label>
+          <input
+            matInput
+            [formControl]="searchControl"
+            placeholder="Name, document, email..."
+          />
+          <mat-icon matPrefix>search</mat-icon>
+          <button
+            mat-icon-button
+            matSuffix
+            *ngIf="searchControl.value"
+            (click)="searchControl.setValue('')"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-status">
+          <mat-label>Status</mat-label>
+          <mat-select [formControl]="statusFilter">
+            <mat-option value="">All</mat-option>
+            <mat-option *ngFor="let s of supplierStatuses" [value]="s">
+              {{ s | statusLabel }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="table-container mt-2">
+        <div class="loading-shade" *ngIf="isLoading">
+          <mat-spinner diameter="32"></mat-spinner>
+        </div>
+
+        <table mat-table [dataSource]="dataSource" matSort class="full-width">
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Name</th>
+            <td mat-cell *matCellDef="let supplier">
+              <a class="supplier-link" (click)="viewSupplier(supplier.id)">
+                {{ supplier.name }}
+              </a>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="documentNumber">
+            <th mat-header-cell *matHeaderCellDef>Document</th>
+            <td mat-cell *matCellDef="let supplier">
+              {{ supplier.documentNumber }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="categoryName">
+            <th mat-header-cell *matHeaderCellDef>Category</th>
+            <td mat-cell *matCellDef="let supplier">
+              {{ supplier.categoryName }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+            <td mat-cell *matCellDef="let supplier">
+              <app-status-badge
+                [status]="supplier.status"
+                type="supplier"
+              ></app-status-badge>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="complianceScore">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Compliance</th>
+            <td mat-cell *matCellDef="let supplier">
+              <mat-chip
+                [color]="getComplianceColor(supplier.complianceScore)"
+                selected
+              >
+                {{ supplier.complianceScore }}%
+              </mat-chip>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let supplier">
+              <button
+                mat-icon-button
+                [matMenuTriggerFor]="menu"
+                (click)="$event.stopPropagation()"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #menu="matMenu">
+                <button mat-menu-item (click)="viewSupplier(supplier.id)">
+                  <mat-icon>visibility</mat-icon>
+                  <span>View Details</span>
+                </button>
+                <button mat-menu-item (click)="editSupplier(supplier.id)">
+                  <mat-icon>edit</mat-icon>
+                  <span>Edit</span>
+                </button>
+                <mat-divider></mat-divider>
+                <button mat-menu-item (click)="toggleSupplierStatus(supplier)">
+                  <mat-icon>{{ supplier.status === 'ACTIVE' ? 'block' : 'check_circle' }}</mat-icon>
+                  <span>{{ supplier.status === 'ACTIVE' ? 'Block' : 'Unblock' }}</span>
+                </button>
+              </mat-menu>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+          <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell text-center" [attr.colspan]="displayedColumns.length">
+              <app-empty-state
+                icon="business"
+                title="No suppliers found"
+                description="Get started by adding your first supplier"
+                actionText="Add Supplier"
+                (action)="createSupplier()"
+              ></app-empty-state>
+            </td>
+          </tr>
+        </table>
+
+        <mat-paginator
+          [length]="totalElements"
+          [pageSize]="pageSize"
+          [pageIndex]="pageIndex"
+          [pageSizeOptions]="[5, 10, 25, 50]"
+          (page)="onPageChange($event)"
+          showFirstLastButtons
+        >
+        </mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

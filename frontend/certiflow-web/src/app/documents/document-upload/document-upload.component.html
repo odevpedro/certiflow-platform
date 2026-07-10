@@ -1,0 +1,113 @@
+<div class="upload-container">
+  <app-page-header
+    title="Upload Documents"
+    [subtitle]="supplierName ? 'Uploading documents for ' + supplierName : ''"
+  >
+    <button mat-stroked-button (click)="goToSupplier()">
+      <mat-icon>arrow_back</mat-icon>
+      Back to Supplier
+    </button>
+  </app-page-header>
+
+  <div class="loading-shade" *ngIf="isLoading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="!isLoading && uploadItems.length === 0">
+    <mat-card>
+      <mat-card-content>
+        <app-empty-state
+          icon="description"
+          title="No document requirements"
+          description="This supplier's category has no required documents configured"
+          [actionText]="''"
+        ></app-empty-state>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div *ngIf="allUploaded" class="mb-2">
+    <mat-card>
+      <mat-card-content class="text-center">
+        <mat-icon style="font-size: 48px; width: 48px; height: 48px; color: #4caf50;">check_circle</mat-icon>
+        <h3>All documents uploaded successfully!</h3>
+        <p class="text-center">The documents are now pending review.</p>
+        <div class="flex-row gap-1" style="justify-content: center;">
+          <button mat-raised-button color="primary" (click)="goToSupplier()">
+            Back to Supplier
+          </button>
+          <button mat-stroked-button routerLink="/documents">
+            View All Documents
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div *ngFor="let item of uploadItems" class="upload-item" [hidden]="allUploaded">
+    <div class="upload-item-header">
+      <mat-icon [class.status-uploaded]="item.status === 'uploaded'" [class.status-error]="item.status === 'error'" [class.status-uploading]="item.status === 'uploading'">
+        {{ item.status === 'uploaded' ? 'check_circle' : item.status === 'error' ? 'error' : item.status === 'uploading' ? 'cloud_upload' : 'insert_drive_file' }}
+      </mat-icon>
+      <span class="doc-name">{{ item.document.name }}</span>
+      <mat-chip class="mandatory-badge" [color]="item.document.mandatory ? 'primary' : ''" selected>
+        {{ item.document.mandatory ? 'Required' : 'Optional' }}
+      </mat-chip>
+    </div>
+
+    <div *ngIf="item.file" class="flex-row gap-1">
+      <span style="font-size: 13px; color: rgba(0,0,0,0.54);">
+        {{ item.file.name }} ({{ (item.file.size / 1048576).toFixed(2) }} MB)
+      </span>
+      <button mat-icon-button (click)="removeFile(item)" size="small" *ngIf="item.status !== 'uploaded'">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <mat-progress-bar
+      *ngIf="item.status === 'uploading'"
+      mode="determinate"
+      [value]="item.progress"
+      class="mt-1"
+    ></mat-progress-bar>
+
+    <div *ngIf="item.status === 'error' && item.error" class="error-message mt-1">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ item.error }}</span>
+    </div>
+
+    <div class="mt-1" *ngIf="item.status !== 'uploaded' && !isUploading">
+      <button mat-stroked-button (click)="item.file ? removeFile(item) : document.createElement('input')">
+        <mat-icon>{{ item.file ? 'close' : 'attach_file' }}</mat-icon>
+        {{ item.file ? 'Remove' : 'Select File' }}
+      </button>
+      <input
+        type="file"
+        [accept]="item.document.fileTypes?.join(',') || '*'"
+        (change)="onFileSelected(item, $event)"
+        style="display: none;"
+        #fileInput
+      />
+      <button mat-stroked-button (click)="fileInput.click()" *ngIf="!item.file" class="ml-1">
+        <mat-icon>folder_open</mat-icon>
+        Browse
+      </button>
+    </div>
+
+    <div *ngIf="item.status === 'uploaded'" class="mt-1">
+      <mat-icon class="status-uploaded">check_circle</mat-icon>
+      <span style="color: #4caf50; font-size: 13px;">Uploaded successfully</span>
+    </div>
+  </div>
+
+  <div class="upload-actions" *ngIf="!allUploaded && !isLoading">
+    <button mat-raised-button color="primary" (click)="uploadAll()" [disabled]="isUploading">
+      <mat-spinner *ngIf="isUploading" diameter="20"></mat-spinner>
+      <span *ngIf="!isUploading">
+        <mat-icon>cloud_upload</mat-icon>
+        Upload All
+      </span>
+    </button>
+    <button mat-button (click)="goToSupplier()">Cancel</button>
+  </div>
+</div>

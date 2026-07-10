@@ -1,0 +1,39 @@
+<h2 mat-dialog-title>Invite User</h2>
+<mat-dialog-content>
+  <form [formGroup]="inviteForm" class="invite-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" placeholder="Full name" />
+      <mat-error *ngIf="inviteForm.get('name')?.hasError('required')">Name is required</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input matInput type="email" formControlName="email" placeholder="user@company.com" />
+      <mat-error *ngIf="inviteForm.get('email')?.hasError('required')">Email is required</mat-error>
+      <mat-error *ngIf="inviteForm.get('email')?.hasError('email')">Enter a valid email</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Role</mat-label>
+      <mat-select formControlName="role">
+        <mat-option *ngFor="let role of userRoles" [value]="role">
+          {{ role | statusLabel }}
+        </mat-option>
+      </mat-select>
+      <mat-error *ngIf="inviteForm.get('role')?.hasError('required')">Role is required</mat-error>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button
+    mat-raised-button
+    color="primary"
+    (click)="onSubmit()"
+    [disabled]="inviteForm.invalid || isSubmitting"
+  >
+    <mat-spinner *ngIf="isSubmitting" diameter="20"></mat-spinner>
+    <span *ngIf="!isSubmitting">Send Invitation</span>
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,168 @@
+<div class="dashboard">
+  <app-page-header title="Dashboard" subtitle="Overview of your certification platform">
+    <button mat-raised-button color="primary" (click)="loadDashboard()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </app-page-header>
+
+  <div class="loading-overlay" *ngIf="isLoading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="error" class="error-card">
+    <mat-card>
+      <mat-card-content class="text-center p-3">
+        <mat-icon color="warn" class="error-icon">error_outline</mat-icon>
+        <p>Failed to load dashboard data</p>
+        <button mat-raised-button color="primary" (click)="loadDashboard()">
+          Try Again
+        </button>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div *ngIf="summary && !error">
+    <div class="stat-cards">
+      <mat-card class="stat-card stat-card-total">
+        <mat-card-content>
+          <mat-icon class="stat-icon">business</mat-icon>
+          <div class="stat-value">{{ summary.totalSuppliers }}</div>
+          <div class="stat-label">Total Suppliers</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card stat-card-compliant">
+        <mat-card-content>
+          <mat-icon class="stat-icon">check_circle</mat-icon>
+          <div class="stat-value">{{ summary.compliantSuppliers }}</div>
+          <div class="stat-label">Compliant</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card stat-card-warning">
+        <mat-card-content>
+          <mat-icon class="stat-icon">warning</mat-icon>
+          <div class="stat-value">{{ summary.warningSuppliers }}</div>
+          <div class="stat-label">Warning</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card stat-card-blocked">
+        <mat-card-content>
+          <mat-icon class="stat-icon">block</mat-icon>
+          <div class="stat-value">{{ summary.blockedSuppliers }}</div>
+          <div class="stat-label">Blocked</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card stat-card-pending">
+        <mat-card-content>
+          <mat-icon class="stat-icon">pending_actions</mat-icon>
+          <div class="stat-value">{{ summary.pendingDocuments }}</div>
+          <div class="stat-label">Pending Docs</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card stat-card-expiring">
+        <mat-card-content>
+          <mat-icon class="stat-icon">event</mat-icon>
+          <div class="stat-value">{{ summary.expiringDocuments }}</div>
+          <div class="stat-label">Expiring Soon</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="dashboard-grid">
+      <mat-card class="quota-card">
+        <mat-card-header>
+          <mat-card-title>Quota Usage</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <mat-progress-bar
+            [mode]="'determinate'"
+            [value]="getQuotaPercent()"
+            [color]="getQuotaColor()"
+          ></mat-progress-bar>
+          <p class="quota-text">
+            {{ summary.pendingReviews }} pending reviews,
+            {{ summary.overdueReviews }} overdue
+          </p>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="reviews-card">
+        <mat-card-header>
+          <mat-card-title>Review Performance</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div *ngIf="reviewPerformance.length === 0" class="no-data">
+            No review data available
+          </div>
+          <div *ngFor="let rp of reviewPerformance" class="review-item">
+            <div class="reviewer-info">
+              <span class="reviewer-name">{{ rp.reviewer }}</span>
+              <span class="reviewer-stats">
+                {{ rp.completed }} reviews | {{ rp.approved }} approved |
+                {{ rp.rejected }} rejected
+              </span>
+            </div>
+            <mat-chip-list>
+              <mat-chip selected color="primary" highlighted="true">
+                {{ rp.averageTime }}h avg
+              </mat-chip>
+            </mat-chip-list>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="dashboard-grid mt-2">
+      <mat-card class="activity-card">
+        <mat-card-header>
+          <mat-card-title>Recent Activity</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div *ngIf="recentActivities.length === 0" class="no-data">
+            No recent activity
+          </div>
+          <mat-list *ngIf="recentActivities.length > 0">
+            <mat-list-item *ngFor="let activity of recentActivities">
+              <mat-icon matListItemIcon>circle</mat-icon>
+              <div matListItemTitle>{{ activity.action }}</div>
+              <div matListItemLine>{{ activity.description }}</div>
+              <div matListItemMeta>
+                <span class="activity-time">{{ activity.createdAt | dateFormat:'short' }}</span>
+              </div>
+            </mat-list-item>
+          </mat-list>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="compliance-card">
+        <mat-card-header>
+          <mat-card-title>Compliance by Category</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div *ngIf="complianceData.length === 0" class="no-data">
+            No compliance data available
+          </div>
+          <div *ngFor="let cd of complianceData" class="compliance-item">
+            <div class="compliance-header">
+              <span class="compliance-category">{{ cd.category }}</span>
+              <span class="compliance-rate">{{ cd.complianceRate }}%</span>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="cd.complianceRate"
+              [color]="cd.complianceRate >= 80 ? 'primary' : cd.complianceRate >= 50 ? 'accent' : 'warn'"
+            ></mat-progress-bar>
+            <div class="compliance-detail">
+              {{ cd.compliant }}/{{ cd.total }} compliant
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+</div>

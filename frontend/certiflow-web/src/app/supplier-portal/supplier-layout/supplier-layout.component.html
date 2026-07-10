@@ -1,0 +1,43 @@
+<mat-toolbar color="primary" class="portal-toolbar">
+  <mat-icon>verified</mat-icon>
+  <span class="portal-title">Supplier Portal</span>
+  <span class="spacer"></span>
+  <span *ngIf="currentUser" style="font-size: 14px; margin-right: 12px;">{{ currentUser.name }}</span>
+  <button mat-icon-button [matMenuTriggerFor]="menu">
+    <mat-icon>account_circle</mat-icon>
+  </button>
+  <mat-menu #menu="matMenu">
+    <button mat-menu-item (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      <span>Logout</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>
+
+<mat-sidenav-container class="portal-sidenav-container">
+  <mat-sidenav mode="side" opened class="portal-sidenav">
+    <mat-nav-list>
+      <a class="nav-item" routerLink="/portal/dashboard" routerLinkActive="active">
+        <mat-icon>dashboard</mat-icon>
+        <span>Dashboard</span>
+      </a>
+      <a class="nav-item" routerLink="/portal/documents" routerLinkActive="active">
+        <mat-icon>description</mat-icon>
+        <span>My Documents</span>
+      </a>
+      <a class="nav-item" routerLink="/portal/profile" routerLinkActive="active">
+        <mat-icon>person</mat-icon>
+        <span>My Profile</span>
+      </a>
+      <mat-divider></mat-divider>
+      <a class="nav-item" routerLink="/login">
+        <mat-icon>exit_to_app</mat-icon>
+        <span>Back to Admin</span>
+      </a>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="portal-content">
+    <router-outlet></router-outlet>
+  </mat-sidenav-content>
+</mat-sidenav-container>

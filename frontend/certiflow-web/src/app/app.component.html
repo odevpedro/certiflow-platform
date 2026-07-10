@@ -1,0 +1,75 @@
+<mat-toolbar color="primary" class="app-toolbar" *ngIf="isAuthenticated">
+  <button mat-icon-button (click)="toggleSidenav()" aria-label="Toggle menu">
+    <mat-icon>menu</mat-icon>
+  </button>
+  <span class="app-title">CertiFlow</span>
+  <span class="spacer"></span>
+  <button
+    mat-icon-button
+    [matMenuTriggerFor]="userMenu"
+    class="user-button"
+    aria-label="User menu"
+  >
+    <mat-icon>account_circle</mat-icon>
+  </button>
+  <mat-menu #userMenu="matMenu" xPosition="before">
+    <div class="user-menu-info" mat-menu-item disabled>
+      <div class="user-menu-name">{{ currentUser?.name || 'User' }}</div>
+      <div class="user-menu-email">{{ currentUser?.email || '' }}</div>
+      <div class="user-menu-role">{{ currentUser?.role || '' }}</div>
+    </div>
+    <mat-divider></mat-divider>
+    <button mat-menu-item (click)="navigateTo('/settings')">
+      <mat-icon>settings</mat-icon>
+      <span>Settings</span>
+    </button>
+    <button mat-menu-item (click)="navigateTo('/plan')">
+      <mat-icon>subscriptions</mat-icon>
+      <span>Plan & Usage</span>
+    </button>
+    <mat-divider></mat-divider>
+    <button mat-menu-item (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      <span>Logout</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>
+
+<mat-sidenav-container class="sidenav-container" *ngIf="isAuthenticated">
+  <mat-sidenav
+    #sidenav
+    mode="side"
+    [opened]="!isMobile"
+    [mode]="isMobile ? 'over' : 'side'"
+    class="app-sidenav"
+  >
+    <mat-nav-list>
+      <div class="sidenav-header">
+        <mat-icon class="sidenav-logo">verified</mat-icon>
+        <span class="sidenav-title">CertiFlow</span>
+      </div>
+      <mat-divider></mat-divider>
+      <ng-container *ngFor="let item of navItems">
+        <a
+          mat-list-item
+          *ngIf="hasPermission(item.permission)"
+          [class.active]="router.url.startsWith(item.route)"
+          (click)="navigateTo(item.route)"
+        >
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      </ng-container>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="sidenav-content">
+    <div class="content-container">
+      <router-outlet></router-outlet>
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>
+
+<div class="login-layout" *ngIf="!isAuthenticated">
+  <router-outlet></router-outlet>
+</div>

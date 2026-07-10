@@ -1,0 +1,64 @@
+# ── Java / Maven ──
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+*.iml
+.idea/
+*.ipr
+*.iws
+.settings/
+.project
+.classpath
+/bin/
+dependency-reduced-pom.xml
+
+# ── Node / Angular ──
+node_modules/
+frontend/certiflow-web/dist/
+frontend/certiflow-web/.angular/
+frontend/certiflow-web/*.log
+frontend/certiflow-web/.env
+
+# ── Test reports ──
+tests/**/target/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+
+# ── Terraform ──
+infrastructure/terraform/**/.terraform/
+infrastructure/terraform/**/terraform.tfstate
+infrastructure/terraform/**/terraform.tfstate.*
+infrastructure/terraform/**/*.tfplan
+infrastructure/terraform/**/*.tfvars
+!infrastructure/terraform/**/*.example.tfvars
+infrastructure/terraform/**/.terraform.lock.hcl
+
+# ── Environment ──
+.env
+.env.local
+.env.*.local
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# ── Docker ──
+docker-data/
+
+# ── LocalStack ──
+localstack-data/
+
+# ── IDE ──
+.vscode/
+.idea/
+*.sublime-*
+
+# ── Lambda build artifacts ──
+functions/**/target/
+/tmp/lambda-build/

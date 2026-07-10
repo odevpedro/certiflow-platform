@@ -1,0 +1,107 @@
+<div class="document-list">
+  <app-page-header title="Documents" subtitle="All supplier documents">
+    <button mat-stroked-button (click)="loadDocuments()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </app-page-header>
+
+  <mat-card>
+    <mat-card-content>
+      <div class="filters-row">
+        <mat-form-field appearance="outline" class="filter-search">
+          <mat-label>Search</mat-label>
+          <input matInput [formControl]="searchControl" placeholder="Document or supplier name..." />
+          <mat-icon matPrefix>search</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-status">
+          <mat-label>Status</mat-label>
+          <mat-select [formControl]="statusFilter">
+            <mat-option value="">All</mat-option>
+            <mat-option *ngFor="let s of documentStatuses" [value]="s">
+              {{ s | statusLabel }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="table-container mt-2">
+        <div class="loading-shade" *ngIf="isLoading">
+          <mat-spinner diameter="32"></mat-spinner>
+        </div>
+
+        <table mat-table [dataSource]="dataSource" matSort class="full-width">
+          <ng-container matColumnDef="documentName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Document</th>
+            <td mat-cell *matCellDef="let doc">{{ doc.documentName }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="supplierName">
+            <th mat-header-cell *matHeaderCellDef>Supplier</th>
+            <td mat-cell *matCellDef="let doc">
+              <span class="supplier-link" (click)="viewSupplier(doc.supplierId)">
+                {{ doc.supplierName }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+            <td mat-cell *matCellDef="let doc">
+              <app-status-badge [status]="doc.status" type="document"></app-status-badge>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="currentVersion">
+            <th mat-header-cell *matHeaderCellDef>Version</th>
+            <td mat-cell *matCellDef="let doc">v{{ doc.currentVersion }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="expirationDate">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Expires</th>
+            <td mat-cell *matCellDef="let doc">
+              {{ doc.expirationDate ? (doc.expirationDate | dateFormat:'date') : '-' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="uploadedAt">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Uploaded</th>
+            <td mat-cell *matCellDef="let doc">{{ doc.uploadedAt | dateFormat:'short' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let doc">
+              <button mat-icon-button (click)="viewDocument(doc.id)" matTooltip="View details">
+                <mat-icon>visibility</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+          <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell text-center" [attr.colspan]="displayedColumns.length">
+              <app-empty-state
+                icon="description"
+                title="No documents found"
+                description="Upload documents from a supplier's profile"
+              ></app-empty-state>
+            </td>
+          </tr>
+        </table>
+
+        <mat-paginator
+          [length]="totalElements"
+          [pageSize]="pageSize"
+          [pageIndex]="pageIndex"
+          [pageSizeOptions]="[5, 10, 25, 50]"
+          (page)="onPageChange($event)"
+          showFirstLastButtons
+        ></mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,0 +1,83 @@
+<div class="supplier-dashboard">
+  <app-page-header title="Supplier Dashboard" subtitle="Your certification status"></app-page-header>
+
+  <div class="loading-shade" *ngIf="isLoading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="summary && !isLoading">
+    <div class="stat-cards">
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <mat-icon class="stat-icon" style="color: #3f51b5;">description</mat-icon>
+          <div class="stat-value">{{ summary.totalDocuments }}</div>
+          <div class="stat-label">Total Documents</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <mat-icon class="stat-icon" style="color: #4caf50;">check_circle</mat-icon>
+          <div class="stat-value">{{ summary.approvedDocuments }}</div>
+          <div class="stat-label">Approved</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <mat-icon class="stat-icon" style="color: #ff9800;">pending</mat-icon>
+          <div class="stat-value">{{ summary.pendingDocuments }}</div>
+          <div class="stat-label">Pending</div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <mat-icon class="stat-icon" style="color: #f44336;">cancel</mat-icon>
+          <div class="stat-value">{{ summary.rejectedDocuments }}</div>
+          <div class="stat-label">Rejected</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="dashboard-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Compliance Score</mat-card-title>
+        </mat-card-header>
+        <mat-card-content class="text-center">
+          <div style="font-size: 48px; font-weight: 700; color: #3f51b5; padding: 16px 0;">
+            {{ summary.complianceScore }}%
+          </div>
+          <mat-progress-bar mode="determinate" [value]="summary.complianceScore" color="primary"></mat-progress-bar>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Pending Requirements</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div *ngIf="!summary.pendingRequirements?.length" class="text-center p-2" style="color: rgba(0,0,0,0.4);">
+            No pending requirements
+          </div>
+          <div class="status-item" *ngFor="let req of summary.pendingRequirements">
+            <mat-icon color="warn">pending</mat-icon>
+            <span class="status-doc-name">{{ req.documentName }}</span>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="quick-actions mt-2">
+      <button mat-raised-button color="primary" (click)="goToDocuments()">
+        <mat-icon>cloud_upload</mat-icon>
+        Upload Documents
+      </button>
+      <button mat-stroked-button routerLink="/portal/profile">
+        <mat-icon>person</mat-icon>
+        Update Profile
+      </button>
+    </div>
+  </div>
+</div>

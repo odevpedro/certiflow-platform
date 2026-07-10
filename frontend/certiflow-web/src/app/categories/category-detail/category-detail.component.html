@@ -1,0 +1,129 @@
+<div class="category-detail">
+  <div class="detail-header flex-row gap-1 mb-2">
+    <button mat-icon-button (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+  </div>
+
+  <div class="loading-shade" *ngIf="isLoading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="category && !isLoading">
+    <mat-card class="mb-2">
+      <mat-card-header>
+        <mat-card-title>
+          <span *ngIf="!isEditing">{{ category.name }}</span>
+        </mat-card-title>
+        <span class="spacer"></span>
+        <button mat-stroked-button (click)="toggleEdit()" *ngIf="!isEditing">
+          <mat-icon>edit</mat-icon>
+          Edit
+        </button>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="!isEditing">
+          <p *ngIf="category.description" class="mb-2">{{ category.description }}</p>
+          <div class="meta-info">
+            <div class="meta-item">
+              <span class="meta-label">Status</span>
+              <span class="meta-value">{{ category.active ? 'Active' : 'Inactive' }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Required Documents</span>
+              <span class="meta-value">{{ category.requiredDocuments?.length || 0 }}</span>
+            </div>
+          </div>
+        </div>
+
+        <form [formGroup]="editForm" *ngIf="isEditing">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Name</mat-label>
+            <input matInput formControlName="name" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Description</mat-label>
+            <textarea matInput formControlName="description" rows="3"></textarea>
+          </mat-form-field>
+          <div class="form-actions">
+            <button mat-button (click)="isEditing = false">Cancel</button>
+            <button mat-raised-button color="primary" (click)="saveCategory()" [disabled]="editForm.invalid || isSubmitting">
+              <mat-spinner *ngIf="isSubmitting" diameter="20"></mat-spinner>
+              <span *ngIf="!isSubmitting">Save</span>
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Required Documents</mat-card-title>
+        <span class="spacer"></span>
+        <button mat-raised-button color="primary" (click)="showAddDoc = !showAddDoc">
+          <mat-icon>add</mat-icon>
+          Add Document
+        </button>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="showAddDoc" class="mb-2">
+          <div class="inline-edit">
+            <mat-form-field appearance="outline">
+              <mat-label>Document Name</mat-label>
+              <input matInput formControlName="name" placeholder="e.g. Business License" [formControl]="newDocForm.get('name')!" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>File Types</mat-label>
+              <input matInput formControlName="fileTypes" placeholder=".pdf,.doc" [formControl]="newDocForm.get('fileTypes')!" />
+            </mat-form-field>
+            <mat-checkbox formControlName="mandatory" [formControl]="newDocForm.get('mandatory')!">Mandatory</mat-checkbox>
+            <button mat-raised-button color="primary" (click)="addDocument()" [disabled]="newDocForm.invalid || isSubmitting">
+              <mat-spinner *ngIf="isSubmitting" diameter="20"></mat-spinner>
+              <span *ngIf="!isSubmitting">Add</span>
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="requiredDocuments.length === 0">
+          <app-empty-state
+            icon="description"
+            title="No required documents"
+            description="Add document requirements for this category"
+            actionText="Add Document"
+            (action)="showAddDoc = true"
+          ></app-empty-state>
+        </div>
+
+        <div *ngIf="requiredDocuments.length > 0">
+          <div class="doc-row doc-row-header">
+            <span>Document Name</span>
+            <span>Mandatory</span>
+            <span>File Types</span>
+            <span></span>
+          </div>
+          <div class="doc-row" *ngFor="let doc of requiredDocuments">
+            <div>
+              <strong>{{ doc.name }}</strong>
+              <span *ngIf="doc.description" class="ml-1" style="font-size: 12px; color: rgba(0,0,0,0.54);">
+                - {{ doc.description }}
+              </span>
+            </div>
+            <div>
+              <mat-chip [color]="doc.mandatory ? 'primary' : ''" selected>
+                {{ doc.mandatory ? 'Required' : 'Optional' }}
+              </mat-chip>
+            </div>
+            <div style="font-size: 13px;">
+              {{ doc.fileTypes?.join(', ') || '-' }}
+            </div>
+            <div>
+              <button mat-icon-button color="warn" (click)="removeDocument(doc.id)" matTooltip="Remove">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

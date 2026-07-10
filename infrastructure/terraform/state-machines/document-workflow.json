@@ -1,0 +1,120 @@
+{
+  "Comment": "Document Processing Workflow",
+  "StartAt": "ValidateUploadMetadata",
+  "States": {
+    "ValidateUploadMetadata": {
+      "Type": "Task",
+      "Resource": "${document_processing_lambda_arn}",
+      "Parameters": {
+        "step": "validate",
+        "input.$": "$"
+      },
+      "Next": "ReadS3ObjectMetadata",
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "Next": "PublishProcessingFailed", "ResultPath": "$.error" }
+      ]
+    },
+    "ReadS3ObjectMetadata": {
+      "Type": "Task",
+      "Resource": "${document_processing_lambda_arn}",
+      "Parameters": {
+        "step": "read-metadata",
+        "input.$": "$"
+      },
+      "Next": "CalculateChecksum",
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "Next": "PublishProcessingFailed", "ResultPath": "$.error" }
+      ]
+    },
+    "CalculateChecksum": {
+      "Type": "Task",
+      "Resource": "${document_processing_lambda_arn}",
+      "Parameters": {
+        "step": "checksum",
+        "input.$": "$"
+      },
+      "Next": "ValidateDocumentRequirement",
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "Next": "PublishProcessingFailed", "ResultPath": "$.error" }
+      ]
+    },
+    "ValidateDocumentRequirement": {
+      "Type": "Task",
+      "Resource": "${document_processing_lambda_arn}",
+      "Parameters": {
+        "step": "validate-requirement",
+        "input.$": "$"
+      },
+      "Next": "RegisterDocumentVersion",
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "Next": "PublishProcessingFailed", "ResultPath": "$.error" }
+      ]
+    },
+    "RegisterDocumentVersion": {
+      "Type": "Task",
+      "Resource": "${document_processing_lambda_arn}",
+      "Parameters": {
+        "step": "register-version",
+        "input.$": "$"
+      },
+      "Next": "CreateReviewTask",
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "Next": "PublishProcessingFailed", "ResultPath": "$.error" }
+      ]
+    },
+    "CreateReviewTask": {
+      "Type": "Task",
+      "Resource": "${document_processing_lambda_arn}",
+      "Parameters": {
+        "step": "create-review",
+        "input.$": "$"
+      },
+      "Next": "RecalculateCompliance",
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "Next": "PublishProcessingFailed", "ResultPath": "$.error" }
+      ]
+    },
+    "RecalculateCompliance": {
+      "Type": "Task",
+      "Resource": "${compliance_lambda_arn}",
+      "Parameters": {
+        "step": "recalculate",
+        "input.$": "$"
+      },
+      "Next": "PublishDocumentProcessed",
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "Next": "PublishProcessingFailed", "ResultPath": "$.error" }
+      ]
+    },
+    "PublishDocumentProcessed": {
+      "Type": "Task",
+      "Resource": "${document_processing_lambda_arn}",
+      "Parameters": {
+        "step": "publish-processed",
+        "input.$": "$"
+      },
+      "End": true,
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "Next": "PublishProcessingFailed", "ResultPath": "$.error" }
+      ]
+    },
+    "PublishProcessingFailed": {
+      "Type": "Task",
+      "Resource": "${document_processing_lambda_arn}",
+      "Parameters": {
+        "step": "publish-failed",
+        "input.$": "$"
+      },
+      "End": true
+    }
+  }
+}

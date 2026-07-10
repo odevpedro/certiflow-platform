@@ -1,0 +1,186 @@
+<div class="supplier-detail">
+  <div class="detail-header">
+    <button mat-icon-button (click)="goBack()" class="back-button">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <div *ngIf="supplier">
+      <app-page-header [title]="supplier.name" subtitle="Supplier Details">
+        <button mat-stroked-button (click)="uploadDocuments()" *ngIf="supplierId">
+          <mat-icon>cloud_upload</mat-icon>
+          Upload Documents
+        </button>
+        <button mat-stroked-button (click)="editSupplier()">
+          <mat-icon>edit</mat-icon>
+          Edit
+        </button>
+        <button
+          mat-raised-button
+          [color]="supplier.status === 'BLOCKED' ? 'primary' : 'warn'"
+          (click)="toggleBlock()"
+        >
+          <mat-icon>{{ supplier.status === 'BLOCKED' ? 'lock_open' : 'block' }}</mat-icon>
+          {{ supplier.status === 'BLOCKED' ? 'Unblock' : 'Block' }}
+        </button>
+      </app-page-header>
+    </div>
+  </div>
+
+  <div class="loading-container" *ngIf="isLoading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="supplier && !isLoading" class="detail-content">
+    <div class="detail-grid">
+      <mat-card class="info-card">
+        <mat-card-header>
+          <mat-card-title>Company Information</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="info-row">
+            <span class="info-label">Legal Name</span>
+            <span class="info-value">{{ supplier.name }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Document</span>
+            <span class="info-value">{{ supplier.documentNumber }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Email</span>
+            <span class="info-value">{{ supplier.email }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Phone</span>
+            <span class="info-value">{{ supplier.phone || '-' }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Category</span>
+            <span class="info-value">{{ supplier.categoryName }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Status</span>
+            <span class="info-value">
+              <app-status-badge [status]="supplier.status" type="supplier"></app-status-badge>
+            </span>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="compliance-card-detail">
+        <mat-card-header>
+          <mat-card-title>Compliance Status</mat-card-title>
+        </mat-card-header>
+        <mat-card-content class="text-center">
+          <div class="compliance-score-big">
+            <div
+              class="compliance-circle"
+              [style.border-color]="getComplianceColor(supplier.complianceScore)"
+            >
+              <span class="compliance-number">{{ supplier.complianceScore }}%</span>
+            </div>
+          </div>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="supplier.complianceScore"
+            [color]="getComplianceColor(supplier.complianceScore)"
+          ></mat-progress-bar>
+          <p class="compliance-subtitle mt-2">
+            {{ supplier.complianceScore >= 80 ? 'Compliant' : supplier.complianceScore >= 50 ? 'Partially Compliant' : 'Non-Compliant' }}
+          </p>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <mat-card class="documents-card mt-2">
+      <mat-card-header>
+        <mat-card-title>Documents</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="loading-shade" *ngIf="isLoadingDocs">
+          <mat-spinner diameter="32"></mat-spinner>
+        </div>
+
+        <div *ngIf="!isLoadingDocs">
+          <div *ngIf="documents.length === 0">
+            <app-empty-state
+              icon="description"
+              title="No documents"
+              description="This supplier has no documents yet"
+              actionText="Upload Documents"
+              (action)="uploadDocuments()"
+            ></app-empty-state>
+          </div>
+
+          <table mat-table [dataSource]="documents" *ngIf="documents.length > 0" class="full-width">
+            <ng-container matColumnDef="documentName">
+              <th mat-header-cell *matHeaderCellDef>Document</th>
+              <td mat-cell *matCellDef="let doc">{{ doc.documentName }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let doc">
+                <app-status-badge [status]="doc.status" type="document"></app-status-badge>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="currentVersion">
+              <th mat-header-cell *matHeaderCellDef>Version</th>
+              <td mat-cell *matCellDef="let doc">v{{ doc.currentVersion }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="expirationDate">
+              <th mat-header-cell *matHeaderCellDef>Expires</th>
+              <td mat-cell *matCellDef="let doc">
+                {{ doc.expirationDate ? (doc.expirationDate | dateFormat:'date') : '-' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="uploadedAt">
+              <th mat-header-cell *matHeaderCellDef>Uploaded</th>
+              <td mat-cell *matCellDef="let doc">
+                {{ doc.uploadedAt | dateFormat:'date' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let doc">
+                <button mat-icon-button [matMenuTriggerFor]="docMenu">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #docMenu="matMenu">
+                  <button mat-menu-item (click)="viewDocument(doc.id)">
+                    <mat-icon>visibility</mat-icon>
+                    <span>View</span>
+                  </button>
+                </mat-menu>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedDocColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedDocColumns;"></tr>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="contacts-card mt-2" *ngIf="supplier.contacts?.length">
+      <mat-card-header>
+        <mat-card-title>Contacts</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="contacts-grid">
+          <div class="contact-item" *ngFor="let contact of supplier.contacts">
+            <mat-icon>person</mat-icon>
+            <div class="contact-info">
+              <span class="contact-name">{{ contact.name }} {{ contact.isPrimary ? '(Primary)' : '' }}</span>
+              <span class="contact-detail">{{ contact.email }}</span>
+              <span class="contact-detail">{{ contact.phone }}</span>
+              <span class="contact-detail">{{ contact.role }}</span>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

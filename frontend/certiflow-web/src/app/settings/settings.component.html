@@ -1,0 +1,66 @@
+<div class="settings-container">
+  <app-page-header title="Settings" subtitle="Manage your tenant settings"></app-page-header>
+
+  <div class="loading-shade" *ngIf="isLoading">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <div *ngIf="!isLoading">
+    <mat-card>
+      <mat-card-content>
+        <form [formGroup]="tenantForm" (ngSubmit)="saveSettings()">
+          <div class="settings-section">
+            <h3>Company Information</h3>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Company Name</mat-label>
+              <input matInput formControlName="companyName" placeholder="Legal company name" />
+            </mat-form-field>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Display Name</mat-label>
+                <input matInput formControlName="name" placeholder="Short name" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>CNPJ / Tax ID</mat-label>
+                <input matInput formControlName="cnpj" placeholder="00.000.000/0001-00" />
+              </mat-form-field>
+            </div>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <div class="settings-section mt-2">
+            <h3>Contact Information</h3>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Email</mat-label>
+                <input matInput type="email" formControlName="email" placeholder="admin@company.com" />
+                <mat-error *ngIf="tenantForm.get('email')?.hasError('required')">Email is required</mat-error>
+                <mat-error *ngIf="tenantForm.get('email')?.hasError('email')">Enter a valid email</mat-error>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Phone</mat-label>
+                <input matInput formControlName="phone" placeholder="+55 11 99999-9999" />
+              </mat-form-field>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button
+              mat-raised-button
+              color="primary"
+              type="submit"
+              [disabled]="tenantForm.invalid || isSubmitting"
+            >
+              <mat-spinner *ngIf="isSubmitting" diameter="20"></mat-spinner>
+              <span *ngIf="!isSubmitting">Save Settings</span>
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

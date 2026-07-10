@@ -1,0 +1,88 @@
+<div class="user-list">
+  <app-page-header title="Users" subtitle="Manage platform users and permissions">
+    <button mat-raised-button color="primary" (click)="openInviteDialog()">
+      <mat-icon>person_add</mat-icon>
+      Invite User
+    </button>
+  </app-page-header>
+
+  <mat-card>
+    <mat-card-content>
+      <div class="loading-shade" *ngIf="isLoading">
+        <mat-spinner diameter="32"></mat-spinner>
+      </div>
+
+      <table mat-table [dataSource]="users" class="full-width" *ngIf="!isLoading">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <td mat-cell *matCellDef="let user">
+            <div class="user-name">{{ user.name }}</div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>Email</th>
+          <td mat-cell *matCellDef="let user">
+            <span class="user-email">{{ user.email }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="role">
+          <th mat-header-cell *matHeaderCellDef>Role</th>
+          <td mat-cell *matCellDef="let user">
+            <mat-chip selected>{{ user.role | statusLabel }}</mat-chip>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="active">
+          <th mat-header-cell *matHeaderCellDef>Active</th>
+          <td mat-cell *matCellDef="let user">
+            <mat-slide-toggle
+              [checked]="user.active"
+              (change)="toggleActive(user)"
+            ></mat-slide-toggle>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell *matHeaderCellDef>Created</th>
+          <td mat-cell *matCellDef="let user">{{ user.createdAt | dateFormat:'date' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let user">
+            <button mat-icon-button [matMenuTriggerFor]="menu" matTooltip="Actions">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              <button mat-menu-item [matMenuTriggerFor]="roleMenu">
+                <mat-icon>admin_panel_settings</mat-icon>
+                <span>Change Role</span>
+              </button>
+              <mat-menu #roleMenu="matMenu">
+                <button mat-menu-item *ngFor="let role of userRoles" (click)="updateRole(user, role)">
+                  {{ role | statusLabel }}
+                </button>
+              </mat-menu>
+              <mat-divider></mat-divider>
+              <button mat-menu-item (click)="toggleActive(user)">
+                <mat-icon>{{ user.active ? 'block' : 'check_circle' }}</mat-icon>
+                <span>{{ user.active ? 'Deactivate' : 'Activate' }}</span>
+              </button>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell text-center" [attr.colspan]="displayedColumns.length">
+            <app-empty-state icon="people" title="No users found" description="Invite users to get started" actionText="Invite User" (action)="openInviteDialog()"></app-empty-state>
+          </td>
+        </tr>
+      </table>
+    </mat-card-content>
+  </mat-card>
+</div>

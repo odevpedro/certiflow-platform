@@ -1,0 +1,126 @@
+name: CertiFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_DEFAULT_REGION: us-east-1
+  AWS_REGION: us-east-1
+  AWS_ENDPOINT_URL: http://localhost:4566
+  QUARKUS_PROFILE: ci
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: maven
+      - name: Run linter
+        run: cd backend && mvn verify -DskipTests -P lint
+
+  build-backend:
+    name: Build Backend
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java-version: [21]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ matrix.java-version }}
+          distribution: temurin
+          cache: maven
+      - name: Compile and unit test
+        run: cd backend && mvn clean test -Dtest=*Test
+      - name: Package
+        run: cd backend && mvn package -DskipTests -DskipITs -B
+
+  build-frontend:
+    name: Build Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: |
+          if [ -d "frontend" ]; then
+            cd frontend && npm ci
+          else
+            echo "No frontend directory found, skipping"
+          fi
+      - name: Build
+        run: |
+          if [ -d "frontend" ]; then
+            cd frontend && npm run build
+          else
+            echo "No frontend directory found, skipping"
+          fi
+
+  integration:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: maven
+      - name: Start LocalStack
+        uses: localstack/setup-localstack@v1
+        with:
+          image-tag: latest
+          install-awslocal: true
+      - name: Wait for LocalStack
+        run: |
+          echo "Waiting for LocalStack..."
+          for i in $(seq 1 30); do
+            if curl -s http://localhost:4566/_localstack/health > /dev/null 2>&1; then
+              echo "LocalStack ready"
+              break
+            fi
+            sleep 2
+          done
+      - name: Initialize LocalStack resources
+        run: chmod +x infrastructure/localstack/init/init-resources.sh && ./infrastructure/localstack/init/init-resources.sh
+      - name: Seed data
+        run: chmod +x infrastructure/localstack/scripts/seed.sh && ./infrastructure/localstack/scripts/seed.sh
+      - name: Run integration tests
+        run: cd backend && mvn verify -Dskip.unit.tests=true -Dit.test=*IntegrationTest
+
+  terraform-validate:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.0
+      - name: Terraform Init
+        run: |
+          if [ -d "infrastructure/terraform" ]; then
+            cd infrastructure/terraform/environments/local && terraform init -backend=false
+            terraform validate
+          else
+            echo "No terraform directory found, skipping"
+          fi

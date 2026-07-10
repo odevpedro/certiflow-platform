@@ -1,0 +1,49 @@
+.filters-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.filter-search {
+  min-width: 280px;
+  flex: 1;
+}
+
+.filter-status {
+  min-width: 180px;
+}
+
+.supplier-link {
+  color: #3f51b5;
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.supplier-link:hover {
+  text-decoration: underline;
+}
+
+.loading-shade {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+
+.mat-mdc-row:hover {
+  background: rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .filter-search {
+    min-width: 200px;
+    width: 100%;
+  }
+
+  .filter-status {
+    width: 100%;
+  }
+}

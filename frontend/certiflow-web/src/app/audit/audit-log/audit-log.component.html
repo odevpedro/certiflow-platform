@@ -1,0 +1,133 @@
+<div class="audit-log">
+  <app-page-header title="Audit Log" subtitle="Track all platform activities">
+    <button mat-stroked-button (click)="loadAuditLog()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </app-page-header>
+
+  <mat-card>
+    <mat-card-content>
+      <form [formGroup]="filterForm">
+        <div class="filters-row">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Search</mat-label>
+            <input matInput formControlName="search" placeholder="Search events..." />
+            <mat-icon matPrefix>search</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Event Type</mat-label>
+            <mat-select formControlName="eventType">
+              <mat-option value="">All</mat-option>
+              <mat-option *ngFor="let et of eventTypes" [value]="et">{{ et | statusLabel }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Actor</mat-label>
+            <input matInput formControlName="actorName" placeholder="User name" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-date">
+            <mat-label>Start Date</mat-label>
+            <input matInput [matDatepicker]="startPicker" formControlName="startDate" />
+            <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+            <mat-datepicker #startPicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-date">
+            <mat-label>End Date</mat-label>
+            <input matInput [matDatepicker]="endPicker" formControlName="endDate" />
+            <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+            <mat-datepicker #endPicker></mat-datepicker>
+          </mat-form-field>
+
+          <div style="display: flex; gap: 8px; align-items: flex-start; padding-top: 4px;">
+            <button mat-raised-button color="primary" (click)="applyFilters()">Apply</button>
+            <button mat-button (click)="clearFilters()">Clear</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="loading-shade" *ngIf="isLoading">
+        <mat-spinner diameter="32"></mat-spinner>
+      </div>
+
+      <table mat-table [dataSource]="dataSource" matSort class="full-width" multiTemplateDataRows>
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Time</th>
+          <td mat-cell *matCellDef="let event">{{ event.createdAt | dateFormat:'medium' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="eventType">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Event</th>
+          <td mat-cell *matCellDef="let event">
+            <mat-chip selected>{{ event.eventType | statusLabel }}</mat-chip>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actorName">
+          <th mat-header-cell *matHeaderCellDef>Actor</th>
+          <td mat-cell *matCellDef="let event">{{ event.actorName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="action">
+          <th mat-header-cell *matHeaderCellDef>Action</th>
+          <td mat-cell *matCellDef="let event">{{ event.action }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="resourceName">
+          <th mat-header-cell *matHeaderCellDef>Resource</th>
+          <td mat-cell *matCellDef="let event">
+            <span [matTooltip]="event.resourceId">{{ event.resourceName }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let event">
+            <button mat-icon-button (click)="toggleRow(event)" matTooltip="View details">
+              <mat-icon>{{ expandedElement === event ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="expandedDetail">
+          <td mat-cell *matCellDef="let event" [attr.colspan]="displayedColumns.length" class="row-detail">
+            <div *ngIf="expandedElement === event" class="event-details">
+              <p><strong>Event ID:</strong> {{ event.id }}</p>
+              <p><strong>Correlation ID:</strong> {{ event.correlationId }}</p>
+              <p><strong>IP Address:</strong> {{ event.ipAddress }}</p>
+              <p><strong>Resource Type:</strong> {{ event.resourceType }}</p>
+              <p><strong>Resource ID:</strong> {{ event.resourceId }}</p>
+              <div *ngIf="event.details">
+                <strong>Details:</strong>
+                <pre>{{ formatDetails(event.details) }}</pre>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" (click)="toggleRow(row)"></tr>
+        <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="mat-row-detail"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell text-center" [attr.colspan]="displayedColumns.length">
+            <app-empty-state icon="security" title="No audit events found" description="No events match your filters"></app-empty-state>
+          </td>
+        </tr>
+      </table>
+
+      <mat-paginator
+        [length]="totalElements"
+        [pageSize]="pageSize"
+        [pageIndex]="pageIndex"
+        [pageSizeOptions]="[10, 20, 50, 100]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      ></mat-paginator>
+    </mat-card-content>
+  </mat-card>
+</div>

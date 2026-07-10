@@ -1,0 +1,14 @@
+package com.certiflow.domain.enumeration;
+
+public enum NotificationType {
+    USER_INVITATION,
+    SUPPLIER_INVITATION,
+    DOCUMENT_RECEIVED,
+    DOCUMENT_APPROVED,
+    DOCUMENT_REJECTED,
+    DOCUMENT_EXPIRING,
+    DOCUMENT_EXPIRED,
+    SUPPLIER_BLOCKED,
+    TASK_ASSIGNED,
+    QUOTA_WARNING
+}
