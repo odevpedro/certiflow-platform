@@ -174,8 +174,14 @@ public abstract class BaseIntegrationTest {
         throw new RuntimeException("Table " + tableName + " did not become active within 30s");
     }
 
+    // Queue URLs advertised by LocalStack use the container's internal port.
+    protected static String mappedQueueUrl(String queueUrl) {
+        String path = java.net.URI.create(queueUrl).getRawPath();
+        return localstack.getEndpoint().resolve(path).toString();
+    }
+
     protected static String createQueue(String queueName) {
-        String url = sqsClient.createQueue(queueName).getQueueUrl();
+        String url = mappedQueueUrl(sqsClient.createQueue(queueName).getQueueUrl());
         return url;
     }
 
@@ -201,6 +207,21 @@ public abstract class BaseIntegrationTest {
         sqsClient.sendMessage(new SendMessageRequest(queueUrl, body)
             .withMessageGroupId(groupId)
             .withMessageDeduplicationId(dedupId));
+    }
+
+    protected static void exhaustReceives(String queueUrl, int maxReceives) {
+        // Release each unsuccessful delivery. The next poll triggers redrive.
+        for (int attempt = 0; attempt < maxReceives; attempt++) {
+            var batch = sqsClient.receiveMessage(new ReceiveMessageRequest(queueUrl)
+                .withMaxNumberOfMessages(10).withWaitTimeSeconds(2));
+            org.junit.jupiter.api.Assertions.assertFalse(batch.getMessages().isEmpty());
+            for (var message : batch.getMessages()) {
+                sqsClient.changeMessageVisibility(queueUrl, message.getReceiptHandle(), 0);
+            }
+        }
+        var remaining = sqsClient.receiveMessage(new ReceiveMessageRequest(queueUrl)
+            .withMaxNumberOfMessages(10).withWaitTimeSeconds(1));
+        org.junit.jupiter.api.Assertions.assertTrue(remaining.getMessages().isEmpty());
     }
 
     protected static String receiveMessage(String queueUrl) {

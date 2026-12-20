@@ -21,7 +21,7 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        bucketName = NAMESPACE + "-documents-test";
+        bucketName = NAMESPACE + "-docs-" + java.util.UUID.randomUUID();
         createBucket(bucketName);
     }
 
@@ -54,7 +54,8 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
         assertNotNull(url);
         assertTrue(url.toString().contains(bucketName));
         assertTrue(url.toString().contains(key));
-        assertTrue(url.toString().contains("AWSAccessKeyId"));
+        assertTrue(url.getQuery().contains("X-Amz-Credential="));
+        assertTrue(url.getQuery().contains("X-Amz-Signature="));
     }
 
     @Test
@@ -139,13 +140,15 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
 
         ObjectMetadata metadata = new ObjectMetadata();
         metadata.setContentType("application/pdf");
-        metadata.setContentLength(15);
+        byte[] payload = "metadata test".getBytes(StandardCharsets.UTF_8);
+        metadata.setContentLength(payload.length);
         metadata.addUserMetadata("document-id", "doc-123");
 
         s3Client.putObject(bucketName, key,
-            new ByteArrayInputStream("metadata test".getBytes()), metadata);
+            new ByteArrayInputStream(payload), metadata);
 
         ObjectMetadata retrieved = s3Client.getObjectMetadata(bucketName, key);
+        assertEquals(payload.length, retrieved.getContentLength());
         assertEquals("application/pdf", retrieved.getContentType());
         assertEquals("doc-123", retrieved.getUserMetaDataOf("document-id"));
     }

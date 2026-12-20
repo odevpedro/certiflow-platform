@@ -100,7 +100,7 @@ class ExpirationFlowIntegrationTest extends BaseIntegrationTest {
 
         Map<String, AttributeValue> savedCompliance = getItem("TENANT#" + tenantId, complianceKey);
         assertEquals("WARNING", savedCompliance.get("status").getS());
-        assertEquals("0.0", savedCompliance.get("percentage").getN());
+        assertEquals(0, new java.math.BigDecimal(savedCompliance.get("percentage").getN()).intValueExact());
     }
 
     @Test

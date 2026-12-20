@@ -73,14 +73,7 @@ class SqsMessagingTest extends BaseIntegrationTest {
 
         sendMessage(queueUrl, "{\"event\":\"will-fail\"}");
 
-        for (int i = 0; i < 3; i++) {
-            ReceiveMessageResult result = sqsClient.receiveMessage(
-                new ReceiveMessageRequest(queueUrl).withMaxNumberOfMessages(1).withVisibilityTimeout(0));
-            if (!result.getMessages().isEmpty()) {
-                sqsClient.changeMessageVisibility(queueUrl,
-                    result.getMessages().get(0).getReceiptHandle(), 0);
-            }
-        }
+        exhaustReceives(queueUrl, 3);
 
         ReceiveMessageResult dlqResult = sqsClient.receiveMessage(
             new ReceiveMessageRequest(dlqUrl).withMaxNumberOfMessages(1).withWaitTimeSeconds(5));
@@ -147,7 +140,7 @@ class SqsMessagingTest extends BaseIntegrationTest {
 
         CreateQueueRequest createRequest = new CreateQueueRequest(fifoName)
             .withAttributes(attributes);
-        String fifoUrl = sqsClient.createQueue(createRequest).getQueueUrl();
+        String fifoUrl = mappedQueueUrl(sqsClient.createQueue(createRequest).getQueueUrl());
 
         String dedupId = UUID.randomUUID().toString();
         sendMessage(fifoUrl, "{\"fifo\":\"test\"}", "group-1", dedupId);
@@ -176,7 +169,7 @@ class SqsMessagingTest extends BaseIntegrationTest {
         Map<String, String> attrs = new java.util.HashMap<>();
         attrs.put("FifoQueue", "true");
         attrs.put("ContentBasedDeduplication", "true");
-        String fifoUrl = sqsClient.createQueue(new CreateQueueRequest(fifoName).withAttributes(attrs)).getQueueUrl();
+        String fifoUrl = mappedQueueUrl(sqsClient.createQueue(new CreateQueueRequest(fifoName).withAttributes(attrs)).getQueueUrl());
 
         for (int i = 0; i < 5; i++) {
             sendMessage(fifoUrl, "{\"seq\":" + i + "}", "order-group", UUID.randomUUID().toString());

@@ -171,7 +171,7 @@ class SupplierFlowIntegrationTest extends BaseIntegrationTest {
         // 12 - Verify compliance status
         Map<String, AttributeValue> savedCompliance = getItem("TENANT#" + tenantId, complianceKey);
         assertEquals("COMPLIANT", savedCompliance.get("status").getS());
-        assertEquals("100.0", savedCompliance.get("percentage").getN());
+        assertEquals(100, new java.math.BigDecimal(savedCompliance.get("percentage").getN()).intValueExact());
 
         // 13 - Verify audit trail
         String auditId = "audit-flow-" + UUID.randomUUID().toString().substring(0, 8);
