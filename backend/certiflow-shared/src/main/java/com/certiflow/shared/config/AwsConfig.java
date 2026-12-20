@@ -6,10 +6,15 @@ import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClientBuilder;
 import software.amazon.awssdk.services.eventbridge.EventBridgeClient;
+import software.amazon.awssdk.services.eventbridge.EventBridgeClientBuilder;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.ses.SesClient;
+import software.amazon.awssdk.services.ses.SesClientBuilder;
 import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.SqsClientBuilder;
 
 import java.net.URI;
 
@@ -17,35 +22,35 @@ public final class AwsConfig {
 
     private AwsConfig() {}
 
-    public static S3Client.Builder s3Builder() {
+    public static S3ClientBuilder s3Builder() {
         return S3Client.builder()
             .region(resolveRegion())
             .credentialsProvider(resolveCredentials())
             .endpointOverride(resolveEndpoint("aws.endpoint-url"));
     }
 
-    public static DynamoDbClient.Builder dynamoDbBuilder() {
+    public static DynamoDbClientBuilder dynamoDbBuilder() {
         return DynamoDbClient.builder()
             .region(resolveRegion())
             .credentialsProvider(resolveCredentials())
             .endpointOverride(resolveEndpoint("aws.endpoint-url"));
     }
 
-    public static SqsClient.Builder sqsBuilder() {
+    public static SqsClientBuilder sqsBuilder() {
         return SqsClient.builder()
             .region(resolveRegion())
             .credentialsProvider(resolveCredentials())
             .endpointOverride(resolveEndpoint("aws.endpoint-url"));
     }
 
-    public static EventBridgeClient.Builder eventBridgeBuilder() {
+    public static EventBridgeClientBuilder eventBridgeBuilder() {
         return EventBridgeClient.builder()
             .region(resolveRegion())
             .credentialsProvider(resolveCredentials())
             .endpointOverride(resolveEndpoint("aws.endpoint-url"));
     }
 
-    public static SesClient.Builder sesBuilder() {
+    public static SesClientBuilder sesBuilder() {
         return SesClient.builder()
             .region(resolveRegion())
             .credentialsProvider(resolveCredentials())

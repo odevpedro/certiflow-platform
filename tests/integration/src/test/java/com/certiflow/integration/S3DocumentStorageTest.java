@@ -117,12 +117,12 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
         s3Client.putObject(bucketName, key, new ByteArrayInputStream("tags".getBytes()), new ObjectMetadata());
 
         s3Client.setObjectTagging(new SetObjectTaggingRequest(bucketName, key,
-            new ObjectTagging().withTagSet(
+            new ObjectTagging(java.util.List.of(
                 new Tag("tenantId", "tenant-1"),
                 new Tag("documentType", "CERTIFICATE")
-            )));
+            ))));
 
-        GetObjectTaggingResult tags = s3Client.getObjectTagging(bucketName, key);
+        GetObjectTaggingResult tags = s3Client.getObjectTagging(new GetObjectTaggingRequest(bucketName, key));
         assertEquals(2, tags.getTagSet().size());
         assertTrue(tags.getTagSet().stream().anyMatch(t -> "tenantId".equals(t.getKey())));
     }

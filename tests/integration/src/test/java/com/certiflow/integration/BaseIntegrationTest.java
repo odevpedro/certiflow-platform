@@ -187,17 +187,17 @@ public abstract class BaseIntegrationTest {
     }
 
     protected static void createEventBus(String busName) {
-        eventBridgeClient.createEventBus()
-            .withName(busName);
+        eventBridgeClient.createEventBus(new com.amazonaws.services.eventbridge.model.CreateEventBusRequest()
+            .withName(busName));
     }
 
     protected static void putEvent(String busName, String source, String detailType, String detail) {
-        eventBridgeClient.putEvents()
+        eventBridgeClient.putEvents(new com.amazonaws.services.eventbridge.model.PutEventsRequest()
             .withEntries(new com.amazonaws.services.eventbridge.model.PutEventsRequestEntry()
                 .withEventBusName(busName)
                 .withSource(source)
                 .withDetailType(detailType)
-                .withDetail(detail));
+                .withDetail(detail)));
     }
 
     protected static void sendMessage(String queueUrl, String body) {
@@ -221,7 +221,7 @@ public abstract class BaseIntegrationTest {
     }
 
     protected static void purgeQueue(String queueUrl) {
-        sqsClient.purgeQueue(queueUrl);
+        sqsClient.purgeQueue(new com.amazonaws.services.sqs.model.PurgeQueueRequest(queueUrl));
     }
 
     protected static void sleep(long millis) {
@@ -237,26 +237,38 @@ public abstract class BaseIntegrationTest {
         String queueUrl = createQueue(queueName);
         String queueArn = String.format("arn:aws:sqs:%s:%s:%s", REGION, ACCOUNT_ID, queueName);
 
+        createQueue(queueName + "-dlq");
         sqsClient.setQueueAttributes(queueUrl, Map.of(
             "VisibilityTimeout", "30",
             "RedrivePolicy", "{\"deadLetterTargetArn\":\"" + queueArn + "-dlq\",\"maxReceiveCount\":\"3\"}"
         ));
 
         String ruleName = queueName + "-rule";
-        eventBridgeClient.putRule()
+        eventBridgeClient.putRule(new com.amazonaws.services.eventbridge.model.PutRuleRequest()
             .withName(ruleName)
             .withEventBusName(busName)
             .withEventPattern("{\"source\":[\"" + source + "\"],\"detail-type\":[\"" + detailType + "\"]}")
-            .withState("ENABLED");
+            .withState("ENABLED"));
 
-        eventBridgeClient.putTargets()
+        eventBridgeClient.putTargets(new com.amazonaws.services.eventbridge.model.PutTargetsRequest()
             .withRule(ruleName)
             .withEventBusName(busName)
             .withTargets(new com.amazonaws.services.eventbridge.model.Target()
                 .withId(queueName + "-target")
-                .withArn(queueArn));
+                .withArn(queueArn)));
 
         return queueUrl;
+    }
+
+    protected static void updateItem(String table, Map<String, AttributeValue> key,
+                                     Map<String, String> names, Map<String, AttributeValue> values,
+                                     String expression) {
+        dynamoClient.updateItem(new UpdateItemRequest()
+            .withTableName(table)
+            .withKey(key)
+            .withExpressionAttributeNames(names)
+            .withExpressionAttributeValues(values)
+            .withUpdateExpression(expression));
     }
 
     protected static String putItem(Map<String, AttributeValue> item) {
