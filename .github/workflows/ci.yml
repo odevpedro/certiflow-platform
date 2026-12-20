@@ -44,35 +44,31 @@ jobs:
           distribution: temurin
           cache: maven
       - name: Compile and unit test
-        run: cd backend && mvn clean test -Dtest=*Test
+        run: cd backend && mvn -B -ntp clean test
+      - name: Require backend test reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-tests
+          path: backend/**/target/surefire-reports/TEST-*.xml
+          if-no-files-found: error
       - name: Package
         run: cd backend && mvn package -DskipTests -DskipITs -B
 
   build-frontend:
     name: Build Frontend
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/certiflow-web
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
-        run: |
-          if [ -d "frontend" ]; then
-            cd frontend && npm ci
-          else
-            echo "No frontend directory found, skipping"
-          fi
+        run: npm install --no-audit --no-fund
       - name: Build
-        run: |
-          if [ -d "frontend" ]; then
-            cd frontend && npm run build
-          else
-            echo "No frontend directory found, skipping"
-          fi
+        run: npm run build
 
   integration:
     name: Integration Tests
@@ -85,27 +81,14 @@ jobs:
           java-version: 21
           distribution: temurin
           cache: maven
-      - name: Start LocalStack
-        uses: localstack/setup-localstack@v1
+      - name: Run integration suite with its own LocalStack container
+        run: mvn -B -ntp -f tests/integration/pom.xml verify
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          image-tag: latest
-          install-awslocal: true
-      - name: Wait for LocalStack
-        run: |
-          echo "Waiting for LocalStack..."
-          for i in $(seq 1 30); do
-            if curl -s http://localhost:4566/_localstack/health > /dev/null 2>&1; then
-              echo "LocalStack ready"
-              break
-            fi
-            sleep 2
-          done
-      - name: Initialize LocalStack resources
-        run: chmod +x infrastructure/localstack/init/init-resources.sh && ./infrastructure/localstack/init/init-resources.sh
-      - name: Seed data
-        run: chmod +x infrastructure/localstack/scripts/seed.sh && ./infrastructure/localstack/scripts/seed.sh
-      - name: Run integration tests
-        run: cd backend && mvn verify -Dskip.unit.tests=true -Dit.test=*IntegrationTest
+          name: localstack-tests
+          path: tests/integration/target/surefire-reports/TEST-*.xml
+          if-no-files-found: error
 
   terraform-validate:
     name: Terraform Validate

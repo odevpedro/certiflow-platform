@@ -13,6 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialogModule } from '@angular/material/dialog';
@@ -55,6 +56,7 @@ const routes: Routes = [
     MatIconModule,
     MatMenuModule,
     MatChipsModule,
+    MatProgressBarModule,
     MatProgressSpinnerModule,
     MatTabsModule,
     MatDialogModule,

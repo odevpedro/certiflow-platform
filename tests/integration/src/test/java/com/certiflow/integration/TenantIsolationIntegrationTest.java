@@ -1,5 +1,6 @@
 package com.certiflow.integration;
 
+import com.amazonaws.services.s3.model.ObjectListing;
 import com.amazonaws.services.dynamodbv2.model.*;
 import com.amazonaws.services.s3.model.ObjectMetadata;
 import com.amazonaws.services.sqs.model.ReceiveMessageRequest;
@@ -112,7 +113,7 @@ class TenantIsolationIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldIsolateS3KeysByTenant() {
+    void shouldIsolateS3KeysByTenant() throws java.io.IOException {
         String keyA = tenantA + "/documents/contract.pdf";
         String keyB = tenantB + "/documents/contract.pdf";
 
@@ -123,13 +124,15 @@ class TenantIsolationIntegrationTest extends BaseIntegrationTest {
             new ByteArrayInputStream("Tenant B secret data".getBytes(StandardCharsets.UTF_8)),
             new ObjectMetadata());
 
-        String contentA = new String(s3Client.getObject(documentBucketName, keyA)
-            .getObjectContent().readAllBytes());
-        assertEquals("Tenant A secret data", contentA);
+        try (var object = s3Client.getObject(documentBucketName, keyA)) {
+            String content = new String(object.getObjectContent().readAllBytes(), StandardCharsets.UTF_8);
+            assertEquals("Tenant A secret data", content);
+        }
 
-        String contentB = new String(s3Client.getObject(documentBucketName, keyB)
-            .getObjectContent().readAllBytes());
-        assertEquals("Tenant B secret data", contentB);
+        try (var object = s3Client.getObject(documentBucketName, keyB)) {
+            String content = new String(object.getObjectContent().readAllBytes(), StandardCharsets.UTF_8);
+            assertEquals("Tenant B secret data", content);
+        }
 
         ObjectListing listingA = s3Client.listObjects(documentBucketName, tenantA + "/");
         assertEquals(1, listingA.getObjectSummaries().size());

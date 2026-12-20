@@ -144,13 +144,12 @@ class SupplierFlowIntegrationTest extends BaseIntegrationTest {
         assertEquals("PENDING_REVIEW", savedReview.get("status").getS());
 
         // 10 - Approve document (update status)
-        dynamoClient.updateItem(
+        updateItem(
             mainTableName,
             Map.of("PK", new AttributeValue("TENANT#" + tenantId),
                    "SK", new AttributeValue("DOCUMENT#" + documentId)),
             Map.of("#status", "status"),
-            Map.of(":newStatus", new AttributeValue("APPROVED"),
-                   ":expectedStatus", new AttributeValue("UPLOADED")),
+            Map.of(":newStatus", new AttributeValue("APPROVED")),
             "SET #status = :newStatus");
 
         Map<String, AttributeValue> approvedDoc = getItem("TENANT#" + tenantId, "DOCUMENT#" + documentId);
@@ -172,7 +171,7 @@ class SupplierFlowIntegrationTest extends BaseIntegrationTest {
         // 12 - Verify compliance status
         Map<String, AttributeValue> savedCompliance = getItem("TENANT#" + tenantId, complianceKey);
         assertEquals("COMPLIANT", savedCompliance.get("status").getS());
-        assertEquals("100.0", savedCompliance.get("percentage").getN());
+        assertEquals(100, new java.math.BigDecimal(savedCompliance.get("percentage").getN()).intValueExact());
 
         // 13 - Verify audit trail
         String auditId = "audit-flow-" + UUID.randomUUID().toString().substring(0, 8);
@@ -193,7 +192,7 @@ class SupplierFlowIntegrationTest extends BaseIntegrationTest {
         assertEquals("analyst@flowtest.com", savedAudit.get("actor").getS());
 
         // Verify supplier status updated to ACTIVE
-        dynamoClient.updateItem(
+        updateItem(
             mainTableName,
             Map.of("PK", new AttributeValue("TENANT#" + tenantId),
                    "SK", new AttributeValue("SUPPLIER#" + supplierId)),

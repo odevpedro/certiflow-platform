@@ -17,7 +17,6 @@ provider "aws" {
   skip_metadata_api_check     = true
   skip_requesting_account_id  = true
   skip_region_validation      = true
-  skip_ec2_required_dedicated = false
   use_fips_endpoint           = false
 
   endpoints {
@@ -30,7 +29,6 @@ provider "aws" {
     ses            = "http://localhost:4566"
     secretsmanager = "http://localhost:4566"
     stepfunctions  = "http://localhost:4566"
-    cognito        = "http://localhost:4566"
     cloudwatch     = "http://localhost:4566"
     iam            = "http://localhost:4566"
     kms            = "http://localhost:4566"
