@@ -23,7 +23,7 @@ public final class SanitizationUtil {
 
         if (sanitized.length() > MAX_FILENAME_LENGTH) {
             int extIndex = sanitized.lastIndexOf('.');
-            if (extIndex > 0 && extIndex < MAX_FILENAME_LENGTH - 10) {
+            if (extIndex > 0 && sanitized.length() - extIndex <= 10) {
                 String name = sanitized.substring(0, extIndex);
                 String ext = sanitized.substring(extIndex);
                 name = name.substring(0, Math.min(name.length(), MAX_FILENAME_LENGTH - ext.length()));

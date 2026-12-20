@@ -44,7 +44,13 @@ jobs:
           distribution: temurin
           cache: maven
       - name: Compile and unit test
-        run: cd backend && mvn clean test -Dtest=*Test
+        run: cd backend && mvn -B -ntp clean test
+      - name: Require backend test reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-tests
+          path: backend/**/target/surefire-reports/TEST-*.xml
+          if-no-files-found: error
       - name: Package
         run: cd backend && mvn package -DskipTests -DskipITs -B
 
