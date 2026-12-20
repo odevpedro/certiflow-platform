@@ -12,7 +12,12 @@ public final class SanitizationUtil {
     private SanitizationUtil() {
     }
 
-    /** Normalize an upload name and preserve a short extension. */
+    /**
+     * Normalize an upload name and preserve a short extension.
+     *
+     * @param filename name supplied for the file
+     * @return normalized filename or a fallback name
+     */
     public static String sanitizeFilename(final String filename) {
         if (filename == null || filename.isBlank()) {
             return "unnamed";
@@ -49,7 +54,12 @@ public final class SanitizationUtil {
         return sanitized;
     }
 
-    /** Replace path separators and unsafe characters in one segment. */
+    /**
+     * Replace path separators and unsafe characters in one segment.
+     *
+     * @param segment one part of the object key
+     * @return safe segment or a fallback name
+     */
     public static String sanitizePathSegment(final String segment) {
         if (segment == null || segment.isBlank()) {
             return "unknown";
@@ -60,7 +70,12 @@ public final class SanitizationUtil {
             .replaceAll("[^a-zA-Z0-9._-]", "_");
     }
 
-    /** Check length and reject path separators and parent traversal. */
+    /**
+     * Check length and reject path separators and parent traversal.
+     *
+     * @param filename name supplied for the file
+     * @return true when the filename passes validation
+     */
     public static boolean isValidFilename(final String filename) {
         if (filename == null || filename.isBlank()) {
             return false;

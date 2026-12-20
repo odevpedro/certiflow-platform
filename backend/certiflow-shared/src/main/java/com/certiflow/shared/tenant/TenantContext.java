@@ -12,32 +12,56 @@ public final class TenantContext {
     private TenantContext() {
     }
 
-    /** Read the tenant for the current thread. */
+    /**
+     * Read the tenant for the current thread.
+     *
+     * @return current tenant ID or null
+     */
     public static String getTenantId() {
         return TENANT_ID.get();
     }
 
-    /** Bind the current thread to a tenant. */
+    /**
+     * Bind the current thread to a tenant.
+     *
+     * @param tenantId tenant identifier
+     */
     public static void setTenantId(final String tenantId) {
         TENANT_ID.set(tenantId);
     }
 
-    /** Read the current actor identifier. */
+    /**
+     * Read the current actor identifier.
+     *
+     * @return actor ID or null
+     */
     public static String getUserId() {
         return USER_ID.get();
     }
 
-    /** Set the actor for this thread. */
+    /**
+     * Set the actor for this thread.
+     *
+     * @param userId actor identifier
+     */
     public static void setUserId(final String userId) {
         USER_ID.set(userId);
     }
 
-    /** Read the email of the current actor. */
+    /**
+     * Read the email of the current actor.
+     *
+     * @return actor email or null
+     */
     public static String getUserEmail() {
         return USER_EMAIL.get();
     }
 
-    /** Bind the email of the current actor. */
+    /**
+     * Bind the email of the current actor.
+     *
+     * @param email actor email
+     */
     public static void setUserEmail(final String email) {
         USER_EMAIL.set(email);
     }
@@ -49,7 +73,12 @@ public final class TenantContext {
         USER_EMAIL.remove();
     }
 
-    /** Run with a temporary tenant and restore it even on failure. */
+    /**
+     * Run with a temporary tenant and restore it even on failure.
+     *
+     * @param tenantId tenant identifier
+     * @param runnable work to run in the temporary context
+     */
     public static void runWithTenant(
             final String tenantId,
             final Runnable runnable) {
@@ -66,7 +95,14 @@ public final class TenantContext {
         }
     }
 
-    /** Run as another actor and restore the full context on exit. */
+    /**
+     * Run as another actor and restore the full context on exit.
+     *
+     * @param tenantId tenant identifier
+     * @param userId actor identifier
+     * @param userEmail actor email
+     * @param runnable work to run in the temporary context
+     */
     public static void runWithContext(
             final String tenantId,
             final String userId,

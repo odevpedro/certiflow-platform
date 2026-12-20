@@ -24,32 +24,56 @@ public final class AwsConfig {
     private AwsConfig() {
     }
 
-    /** Configure access to document storage. */
+    /**
+     * Configure access to document storage.
+     *
+     * @return a configured client builder
+     */
     public static S3ClientBuilder s3Builder() {
         return configure(S3Client.builder());
     }
 
-    /** Configure access to application tables. */
+    /**
+     * Configure access to application tables.
+     *
+     * @return a configured client builder
+     */
     public static DynamoDbClientBuilder dynamoDbBuilder() {
         return configure(DynamoDbClient.builder());
     }
 
-    /** Configure access to message queues. */
+    /**
+     * Configure access to message queues.
+     *
+     * @return a configured client builder
+     */
     public static SqsClientBuilder sqsBuilder() {
         return configure(SqsClient.builder());
     }
 
-    /** Configure the domain event bus client. */
+    /**
+     * Configure the domain event bus client.
+     *
+     * @return a configured client builder
+     */
     public static EventBridgeClientBuilder eventBridgeBuilder() {
         return configure(EventBridgeClient.builder());
     }
 
-    /** Configure the email delivery client. */
+    /**
+     * Configure the email delivery client.
+     *
+     * @return a configured client builder
+     */
     public static SesClientBuilder sesBuilder() {
         return configure(SesClient.builder());
     }
 
-    /** Read the region from the environment or JVM settings. */
+    /**
+     * Read the region from the environment or JVM settings.
+     *
+     * @return the configured region or us-east-1
+     */
     public static Region resolveRegion() {
         String region = System.getenv("AWS_REGION");
         if (region == null || region.isBlank()) {
@@ -58,7 +82,11 @@ public final class AwsConfig {
         return Region.of(region);
     }
 
-    /** Use explicit credentials or the SDK provider chain. */
+    /**
+     * Use explicit credentials or the SDK provider chain.
+     *
+     * @return provider used by application clients
+     */
     public static AwsCredentialsProvider resolveCredentials() {
         String accessKey = System.getenv("AWS_ACCESS_KEY_ID");
         String secretKey = System.getenv("AWS_SECRET_ACCESS_KEY");

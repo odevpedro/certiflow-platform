@@ -12,27 +12,47 @@ public final class ClockUtil {
     private ClockUtil() {
     }
 
-    /** Return the configured time source. */
+    /**
+     * Return the configured time source.
+     *
+     * @return current time source
+     */
     public static Clock getClock() {
         return clock;
     }
 
-    /** Install a clock or pass null to restore system UTC time. */
+    /**
+     * Install a clock or pass null to restore system UTC time.
+     *
+     * @param newClock replacement clock or null for UTC
+     */
     public static void setClock(final Clock newClock) {
         clock = newClock != null ? newClock : Clock.systemUTC();
     }
 
-    /** Read the current instant from the configured clock. */
+    /**
+     * Read the current instant from the configured clock.
+     *
+     * @return current instant
+     */
     public static Instant now() {
         return Instant.now(clock);
     }
 
-    /** Return the zone used by the current clock. */
+    /**
+     * Return the zone used by the current clock.
+     *
+     * @return zone of the configured clock
+     */
     public static ZoneId getZone() {
         return clock.getZone();
     }
 
-    /** Read milliseconds since the Unix epoch. */
+    /**
+     * Read milliseconds since the Unix epoch.
+     *
+     * @return milliseconds from the Unix epoch
+     */
     public static long currentTimeMillis() {
         return clock.millis();
     }

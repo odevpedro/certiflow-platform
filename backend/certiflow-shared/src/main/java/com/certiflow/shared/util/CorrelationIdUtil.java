@@ -13,17 +13,29 @@ public final class CorrelationIdUtil {
     private CorrelationIdUtil() {
     }
 
-    /** Generate an independent request identifier. */
+    /**
+     * Generate an independent request identifier.
+     *
+     * @return a fresh UUID
+     */
     public static String generate() {
         return UUID.randomUUID().toString();
     }
 
-    /** Read or initialize the identifier for this request. */
+    /**
+     * Read or initialize the identifier for this request.
+     *
+     * @return current request identifier
+     */
     public static String get() {
         return CORRELATION_ID.get();
     }
 
-    /** Set the request identifier or clear it for blank input. */
+    /**
+     * Set the request identifier or clear it for blank input.
+     *
+     * @param correlationId request ID or blank to clear it
+     */
     public static void set(final String correlationId) {
         if (correlationId == null || correlationId.isBlank()) {
             CORRELATION_ID.remove();
