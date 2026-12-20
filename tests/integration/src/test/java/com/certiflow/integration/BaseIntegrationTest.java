@@ -42,7 +42,6 @@ public abstract class BaseIntegrationTest {
 
     @Container
     protected static LocalStackContainer localstack = new LocalStackContainer(LOCALSTACK_IMAGE)
-
         .withEnv("AWS_DEFAULT_REGION", REGION)
         .withEnv("AWS_ACCESS_KEY_ID", "test")
         .withEnv("AWS_SECRET_ACCESS_KEY", "test")
@@ -60,9 +59,7 @@ public abstract class BaseIntegrationTest {
     protected static String eventBusName = NAMESPACE + "-events";
 
     @BeforeAll
-    static void setUpInfrastructure() throws Exception {
-
-
+    static void setUpInfrastructure() {
         objectMapper = new ObjectMapper();
 
         s3Client = AmazonS3ClientBuilder.standard()
@@ -94,11 +91,6 @@ public abstract class BaseIntegrationTest {
         createBucket(documentBucketName);
         createMainTable();
         createEventBus(eventBusName);
-
-        additionalSetup();
-    }
-
-    protected static void additionalSetup() {
     }
 
     protected static AwsClientBuilder.EndpointConfiguration getEndpointConfiguration() {
@@ -117,7 +109,7 @@ public abstract class BaseIntegrationTest {
     }
 
     protected static void createTable(String tableName, List<AttributeDefinition> attributeDefinitions,
-                                       KeySchemaElement keySchema, List<GlobalSecondaryIndex> gsiList,
+                                       List<KeySchemaElement> keySchema, List<GlobalSecondaryIndex> gsiList,
                                        BillingMode billingMode) {
         try {
             dynamoClient.describeTable(tableName);
@@ -144,9 +136,10 @@ public abstract class BaseIntegrationTest {
             new AttributeDefinition("GSI2SK", ScalarAttributeType.S)
         );
 
-        KeySchemaElement keySchema = new KeySchemaElement()
-            .withAttributeName("PK").withKeyType(KeyType.HASH)
-            .withAttributeName("SK").withKeyType(KeyType.RANGE);
+        List<KeySchemaElement> keySchema = List.of(
+            new KeySchemaElement("PK", KeyType.HASH),
+            new KeySchemaElement("SK", KeyType.RANGE)
+        );
 
         List<GlobalSecondaryIndex> gsiList = Arrays.asList(
             new GlobalSecondaryIndex()
