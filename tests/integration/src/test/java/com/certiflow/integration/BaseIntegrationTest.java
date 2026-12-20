@@ -17,7 +17,6 @@ import com.amazonaws.services.sqs.AmazonSQSClientBuilder;
 import com.amazonaws.services.sqs.model.ReceiveMessageRequest;
 import com.amazonaws.services.sqs.model.SendMessageRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.testcontainers.containers.localstack.LocalStackContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -32,7 +31,6 @@ import java.net.http.HttpResponse;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-import static org.testcontainers.containers.localstack.LocalStackContainer.Service.*;
 
 @Testcontainers
 public abstract class BaseIntegrationTest {
@@ -44,7 +42,7 @@ public abstract class BaseIntegrationTest {
 
     @Container
     protected static LocalStackContainer localstack = new LocalStackContainer(LOCALSTACK_IMAGE)
-        .withServices(S3, DYNAMODB, SQS, LAMBDA, EVENTS, SES, IAM, CLOUDWATCH, STEPFUNCTIONS)
+
         .withEnv("AWS_DEFAULT_REGION", REGION)
         .withEnv("AWS_ACCESS_KEY_ID", "test")
         .withEnv("AWS_SECRET_ACCESS_KEY", "test")
@@ -63,33 +61,33 @@ public abstract class BaseIntegrationTest {
 
     @BeforeAll
     static void setUpInfrastructure() throws Exception {
-        localstack.start();
+
 
         objectMapper = new ObjectMapper();
 
         s3Client = AmazonS3ClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(S3))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .withPathStyleAccessEnabled(true)
             .build();
 
         dynamoClient = AmazonDynamoDBClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(DYNAMODB))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .build();
 
         sqsClient = AmazonSQSClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(SQS))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .build();
 
         eventBridgeClient = AmazonEventBridgeClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(EVENTS))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .build();
 
         lambdaClient = AWSLambdaClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(LAMBDA))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .build();
 
@@ -103,16 +101,9 @@ public abstract class BaseIntegrationTest {
     protected static void additionalSetup() {
     }
 
-    @AfterAll
-    static void tearDownInfrastructure() {
-        if (localstack != null && localstack.isRunning()) {
-            localstack.stop();
-        }
-    }
-
-    protected static AwsClientBuilder.EndpointConfiguration getEndpointConfiguration(LocalStackContainer.Service service) {
+    protected static AwsClientBuilder.EndpointConfiguration getEndpointConfiguration() {
         return new AwsClientBuilder.EndpointConfiguration(
-            localstack.getEndpointOverride(service).toString(), REGION);
+            localstack.getEndpoint().toString(), REGION);
     }
 
     protected static AWSStaticCredentialsProvider getCredentials() {

@@ -77,9 +77,9 @@
     </div>
 
     <div class="mt-1" *ngIf="item.status !== 'uploaded' && !isUploading">
-      <button mat-stroked-button (click)="item.file ? removeFile(item) : document.createElement('input')">
-        <mat-icon>{{ item.file ? 'close' : 'attach_file' }}</mat-icon>
-        {{ item.file ? 'Remove' : 'Select File' }}
+      <button mat-stroked-button *ngIf="item.file" (click)="removeFile(item)">
+        <mat-icon>close</mat-icon>
+        Remove
       </button>
       <input
         type="file"

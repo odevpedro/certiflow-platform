@@ -75,27 +75,14 @@ jobs:
           java-version: 21
           distribution: temurin
           cache: maven
-      - name: Start LocalStack
-        uses: localstack/setup-localstack@v1
+      - name: Run integration suite with its own LocalStack container
+        run: mvn -B -ntp -f tests/integration/pom.xml verify
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          image-tag: latest
-          install-awslocal: true
-      - name: Wait for LocalStack
-        run: |
-          echo "Waiting for LocalStack..."
-          for i in $(seq 1 30); do
-            if curl -s http://localhost:4566/_localstack/health > /dev/null 2>&1; then
-              echo "LocalStack ready"
-              break
-            fi
-            sleep 2
-          done
-      - name: Initialize LocalStack resources
-        run: chmod +x infrastructure/localstack/init/init-resources.sh && ./infrastructure/localstack/init/init-resources.sh
-      - name: Seed data
-        run: chmod +x infrastructure/localstack/scripts/seed.sh && ./infrastructure/localstack/scripts/seed.sh
-      - name: Run integration tests
-        run: cd backend && mvn verify -Dskip.unit.tests=true -Dit.test=*IntegrationTest
+          name: localstack-tests
+          path: tests/integration/target/surefire-reports/TEST-*.xml
+          if-no-files-found: error
 
   terraform-validate:
     name: Terraform Validate
