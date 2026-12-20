@@ -4,6 +4,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.awscore.client.builder.AwsClientBuilder;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClientBuilder;
@@ -20,43 +21,35 @@ import java.net.URI;
 
 public final class AwsConfig {
 
-    private AwsConfig() {}
+    private AwsConfig() {
+    }
 
+    /** Configure access to document storage. */
     public static S3ClientBuilder s3Builder() {
-        return S3Client.builder()
-            .region(resolveRegion())
-            .credentialsProvider(resolveCredentials())
-            .endpointOverride(resolveEndpoint("aws.endpoint-url"));
+        return configure(S3Client.builder());
     }
 
+    /** Configure access to application tables. */
     public static DynamoDbClientBuilder dynamoDbBuilder() {
-        return DynamoDbClient.builder()
-            .region(resolveRegion())
-            .credentialsProvider(resolveCredentials())
-            .endpointOverride(resolveEndpoint("aws.endpoint-url"));
+        return configure(DynamoDbClient.builder());
     }
 
+    /** Configure access to message queues. */
     public static SqsClientBuilder sqsBuilder() {
-        return SqsClient.builder()
-            .region(resolveRegion())
-            .credentialsProvider(resolveCredentials())
-            .endpointOverride(resolveEndpoint("aws.endpoint-url"));
+        return configure(SqsClient.builder());
     }
 
+    /** Configure the domain event bus client. */
     public static EventBridgeClientBuilder eventBridgeBuilder() {
-        return EventBridgeClient.builder()
-            .region(resolveRegion())
-            .credentialsProvider(resolveCredentials())
-            .endpointOverride(resolveEndpoint("aws.endpoint-url"));
+        return configure(EventBridgeClient.builder());
     }
 
+    /** Configure the email delivery client. */
     public static SesClientBuilder sesBuilder() {
-        return SesClient.builder()
-            .region(resolveRegion())
-            .credentialsProvider(resolveCredentials())
-            .endpointOverride(resolveEndpoint("aws.endpoint-url"));
+        return configure(SesClient.builder());
     }
 
+    /** Read the region from the environment or JVM settings. */
     public static Region resolveRegion() {
         String region = System.getenv("AWS_REGION");
         if (region == null || region.isBlank()) {
@@ -65,22 +58,38 @@ public final class AwsConfig {
         return Region.of(region);
     }
 
+    /** Use explicit credentials or the SDK provider chain. */
     public static AwsCredentialsProvider resolveCredentials() {
         String accessKey = System.getenv("AWS_ACCESS_KEY_ID");
         String secretKey = System.getenv("AWS_SECRET_ACCESS_KEY");
         if (accessKey == null) {
-            accessKey = System.getProperty("aws.credentials.static-provider.access-key-id");
+            accessKey = System.getProperty(
+                "aws.credentials.static-provider.access-key-id");
         }
         if (secretKey == null) {
-            secretKey = System.getProperty("aws.credentials.static-provider.secret-access-key");
+            secretKey = System.getProperty(
+                "aws.credentials.static-provider.secret-access-key");
         }
-        if (accessKey != null && secretKey != null && !accessKey.isEmpty() && !secretKey.isEmpty()) {
-            return StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey));
+        if (accessKey != null && secretKey != null
+                && !accessKey.isEmpty() && !secretKey.isEmpty()) {
+            return StaticCredentialsProvider.create(
+                AwsBasicCredentials.create(accessKey, secretKey));
         }
         return DefaultCredentialsProvider.create();
     }
 
-    private static URI resolveEndpoint(String propertyKey) {
+    private static <B extends AwsClientBuilder<B, ?>> B configure(
+            final B builder) {
+        builder.region(resolveRegion())
+            .credentialsProvider(resolveCredentials());
+        URI endpoint = resolveEndpoint("aws.endpoint-url");
+        if (endpoint != null) {
+            builder.endpointOverride(endpoint);
+        }
+        return builder;
+    }
+
+    private static URI resolveEndpoint(final String propertyKey) {
         String endpoint = System.getenv("AWS_ENDPOINT_URL");
         if (endpoint == null || endpoint.isBlank()) {
             endpoint = System.getProperty(propertyKey);

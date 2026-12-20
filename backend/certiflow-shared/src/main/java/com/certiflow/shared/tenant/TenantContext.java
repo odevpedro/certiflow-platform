@@ -2,43 +2,57 @@ package com.certiflow.shared.tenant;
 
 public final class TenantContext {
 
+    /** Tenant selected by the current request. */
     private static final ThreadLocal<String> TENANT_ID = new ThreadLocal<>();
+    /** Authenticated actor for this thread. */
     private static final ThreadLocal<String> USER_ID = new ThreadLocal<>();
+    /** Email of the current actor. */
     private static final ThreadLocal<String> USER_EMAIL = new ThreadLocal<>();
 
-    private TenantContext() {}
+    private TenantContext() {
+    }
 
+    /** Read the tenant for the current thread. */
     public static String getTenantId() {
         return TENANT_ID.get();
     }
 
-    public static void setTenantId(String tenantId) {
+    /** Bind the current thread to a tenant. */
+    public static void setTenantId(final String tenantId) {
         TENANT_ID.set(tenantId);
     }
 
+    /** Read the current actor identifier. */
     public static String getUserId() {
         return USER_ID.get();
     }
 
-    public static void setUserId(String userId) {
+    /** Set the actor for this thread. */
+    public static void setUserId(final String userId) {
         USER_ID.set(userId);
     }
 
+    /** Read the email of the current actor. */
     public static String getUserEmail() {
         return USER_EMAIL.get();
     }
 
-    public static void setUserEmail(String email) {
+    /** Bind the email of the current actor. */
+    public static void setUserEmail(final String email) {
         USER_EMAIL.set(email);
     }
 
+    /** Remove context before returning this thread to the pool. */
     public static void clear() {
         TENANT_ID.remove();
         USER_ID.remove();
         USER_EMAIL.remove();
     }
 
-    public static void runWithTenant(String tenantId, Runnable runnable) {
+    /** Run with a temporary tenant and restore it even on failure. */
+    public static void runWithTenant(
+            final String tenantId,
+            final Runnable runnable) {
         String previousTenantId = TENANT_ID.get();
         try {
             TENANT_ID.set(tenantId);
@@ -52,7 +66,12 @@ public final class TenantContext {
         }
     }
 
-    public static void runWithContext(String tenantId, String userId, String userEmail, Runnable runnable) {
+    /** Run as another actor and restore the full context on exit. */
+    public static void runWithContext(
+            final String tenantId,
+            final String userId,
+            final String userEmail,
+            final Runnable runnable) {
         String prevTenantId = TENANT_ID.get();
         String prevUserId = USER_ID.get();
         String prevEmail = USER_EMAIL.get();

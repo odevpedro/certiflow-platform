@@ -4,23 +4,33 @@ import java.util.Map;
 
 public class ForbiddenException extends BusinessException {
 
+    /** API error identifier for this failure. */
     private static final String DEFAULT_CODE = "FORBIDDEN";
+    /** HTTP response status for this error. */
     private static final int HTTP_STATUS = 403;
 
-    public ForbiddenException(String message) {
+    /** Create a failure with a message for the caller. */
+    public ForbiddenException(final String message) {
         super(DEFAULT_CODE, message, HTTP_STATUS);
     }
 
-    public ForbiddenException(String message, Map<String, Object> details) {
+    /** Attach structured metadata to this failure. */
+    public ForbiddenException(
+            final String message,
+            final Map<String, Object> details) {
         super(DEFAULT_CODE, message, HTTP_STATUS, details);
     }
 
-    public ForbiddenException(String message, Throwable cause) {
+    /** Preserve the underlying cause of this failure. */
+    public ForbiddenException(final String message, final Throwable cause) {
         super(DEFAULT_CODE, message, HTTP_STATUS, cause);
     }
 
-    public static ForbiddenException missingPermission(String permission) {
-        return new ForbiddenException("Missing required permission: " + permission,
+    /** Identify the permission required for this operation. */
+    public static ForbiddenException missingPermission(
+            final String permission) {
+        return new ForbiddenException(
+            "Missing required permission: " + permission,
             Map.of("permission", permission));
     }
 }
