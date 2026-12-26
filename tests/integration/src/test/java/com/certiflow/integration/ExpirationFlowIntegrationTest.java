@@ -41,7 +41,7 @@ class ExpirationFlowIntegrationTest extends BaseIntegrationTest {
         assertEquals("APPROVED", scanDoc.get("status").getS());
 
         // 3 - Verify document status changed to EXPIRING
-        dynamoClient.updateItem(
+        updateItem(
             mainTableName,
             Map.of("PK", new AttributeValue("TENANT#" + tenantId),
                    "SK", new AttributeValue("DOCUMENT#" + documentId)),
@@ -72,7 +72,7 @@ class ExpirationFlowIntegrationTest extends BaseIntegrationTest {
 
         // 5 - Simulate waiting for expiration date and run scan again
         LocalDate pastDate = LocalDate.now().minusDays(2);
-        dynamoClient.updateItem(
+        updateItem(
             mainTableName,
             Map.of("PK", new AttributeValue("TENANT#" + tenantId),
                    "SK", new AttributeValue("DOCUMENT#" + documentId)),
@@ -100,7 +100,7 @@ class ExpirationFlowIntegrationTest extends BaseIntegrationTest {
 
         Map<String, AttributeValue> savedCompliance = getItem("TENANT#" + tenantId, complianceKey);
         assertEquals("WARNING", savedCompliance.get("status").getS());
-        assertEquals("0.0", savedCompliance.get("percentage").getN());
+        assertEquals(0, new java.math.BigDecimal(savedCompliance.get("percentage").getN()).intValueExact());
     }
 
     @Test
@@ -124,12 +124,11 @@ class ExpirationFlowIntegrationTest extends BaseIntegrationTest {
         putItem(createDocumentItem(doc2Id, supplierId, "LICENSE", "APPROVED", expDate));
 
         List<String> expiringDocs = new ArrayList<>();
-        var queryResult = dynamoClient.query(
-            mainTableName,
-            "PK = :pk AND begins_with(SK, :skPrefix)",
-            Map.of(":pk", new AttributeValue("TENANT#" + tenantId),
-                   ":skPrefix", new AttributeValue("DOCUMENT#")),
-            null, null);
+        var queryResult = dynamoClient.query(new com.amazonaws.services.dynamodbv2.model.QueryRequest()
+            .withTableName(mainTableName)
+            .withKeyConditionExpression("PK = :pk AND begins_with(SK, :skPrefix)")
+            .withExpressionAttributeValues(Map.of(":pk", new AttributeValue("TENANT#" + tenantId),
+                   ":skPrefix", new AttributeValue("DOCUMENT#"))));
 
         for (var item : queryResult.getItems()) {
             if (item.containsKey("expirationDate")) {
@@ -147,7 +146,7 @@ class ExpirationFlowIntegrationTest extends BaseIntegrationTest {
         putItem(createDocumentItem(documentId, supplierId, "CERTIFICATE", "APPROVED",
             LocalDate.now().minusDays(1)));
 
-        dynamoClient.updateItem(
+        updateItem(
             mainTableName,
             Map.of("PK", new AttributeValue("TENANT#" + tenantId),
                    "SK", new AttributeValue("DOCUMENT#" + documentId)),
@@ -155,7 +154,7 @@ class ExpirationFlowIntegrationTest extends BaseIntegrationTest {
             Map.of(":newStatus", new AttributeValue("EXPIRED")),
             "SET #status = :newStatus");
 
-        dynamoClient.updateItem(
+        updateItem(
             mainTableName,
             Map.of("PK", new AttributeValue("TENANT#" + tenantId),
                    "SK", new AttributeValue("SUPPLIER#" + supplierId)),
@@ -176,7 +175,7 @@ class ExpirationFlowIntegrationTest extends BaseIntegrationTest {
         putItem(createDocumentItem(newDocId, supplierId, "CERTIFICATE", "APPROVED",
             LocalDate.now().plusDays(365)));
 
-        dynamoClient.updateItem(
+        updateItem(
             mainTableName,
             Map.of("PK", new AttributeValue("TENANT#" + tenantId),
                    "SK", new AttributeValue("SUPPLIER#" + supplierId)),

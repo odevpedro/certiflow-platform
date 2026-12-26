@@ -17,7 +17,6 @@ import com.amazonaws.services.sqs.AmazonSQSClientBuilder;
 import com.amazonaws.services.sqs.model.ReceiveMessageRequest;
 import com.amazonaws.services.sqs.model.SendMessageRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.testcontainers.containers.localstack.LocalStackContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -32,7 +31,6 @@ import java.net.http.HttpResponse;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-import static org.testcontainers.containers.localstack.LocalStackContainer.Service.*;
 
 @Testcontainers
 public abstract class BaseIntegrationTest {
@@ -44,7 +42,6 @@ public abstract class BaseIntegrationTest {
 
     @Container
     protected static LocalStackContainer localstack = new LocalStackContainer(LOCALSTACK_IMAGE)
-        .withServices(S3, DYNAMODB, SQS, LAMBDA, EVENTS, SES, IAM, CLOUDWATCH, STEPFUNCTIONS)
         .withEnv("AWS_DEFAULT_REGION", REGION)
         .withEnv("AWS_ACCESS_KEY_ID", "test")
         .withEnv("AWS_SECRET_ACCESS_KEY", "test")
@@ -62,57 +59,43 @@ public abstract class BaseIntegrationTest {
     protected static String eventBusName = NAMESPACE + "-events";
 
     @BeforeAll
-    static void setUpInfrastructure() throws Exception {
-        localstack.start();
-
+    static void setUpInfrastructure() {
         objectMapper = new ObjectMapper();
 
         s3Client = AmazonS3ClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(S3))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .withPathStyleAccessEnabled(true)
             .build();
 
         dynamoClient = AmazonDynamoDBClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(DYNAMODB))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .build();
 
         sqsClient = AmazonSQSClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(SQS))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .build();
 
         eventBridgeClient = AmazonEventBridgeClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(EVENTS))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .build();
 
         lambdaClient = AWSLambdaClientBuilder.standard()
-            .withEndpointConfiguration(getEndpointConfiguration(LAMBDA))
+            .withEndpointConfiguration(getEndpointConfiguration())
             .withCredentials(getCredentials())
             .build();
 
         createBucket(documentBucketName);
         createMainTable();
         createEventBus(eventBusName);
-
-        additionalSetup();
     }
 
-    protected static void additionalSetup() {
-    }
-
-    @AfterAll
-    static void tearDownInfrastructure() {
-        if (localstack != null && localstack.isRunning()) {
-            localstack.stop();
-        }
-    }
-
-    protected static AwsClientBuilder.EndpointConfiguration getEndpointConfiguration(LocalStackContainer.Service service) {
+    protected static AwsClientBuilder.EndpointConfiguration getEndpointConfiguration() {
         return new AwsClientBuilder.EndpointConfiguration(
-            localstack.getEndpointOverride(service).toString(), REGION);
+            localstack.getEndpoint().toString(), REGION);
     }
 
     protected static AWSStaticCredentialsProvider getCredentials() {
@@ -126,7 +109,7 @@ public abstract class BaseIntegrationTest {
     }
 
     protected static void createTable(String tableName, List<AttributeDefinition> attributeDefinitions,
-                                       KeySchemaElement keySchema, List<GlobalSecondaryIndex> gsiList,
+                                       List<KeySchemaElement> keySchema, List<GlobalSecondaryIndex> gsiList,
                                        BillingMode billingMode) {
         try {
             dynamoClient.describeTable(tableName);
@@ -153,9 +136,10 @@ public abstract class BaseIntegrationTest {
             new AttributeDefinition("GSI2SK", ScalarAttributeType.S)
         );
 
-        KeySchemaElement keySchema = new KeySchemaElement()
-            .withAttributeName("PK").withKeyType(KeyType.HASH)
-            .withAttributeName("SK").withKeyType(KeyType.RANGE);
+        List<KeySchemaElement> keySchema = List.of(
+            new KeySchemaElement("PK", KeyType.HASH),
+            new KeySchemaElement("SK", KeyType.RANGE)
+        );
 
         List<GlobalSecondaryIndex> gsiList = Arrays.asList(
             new GlobalSecondaryIndex()
@@ -190,23 +174,29 @@ public abstract class BaseIntegrationTest {
         throw new RuntimeException("Table " + tableName + " did not become active within 30s");
     }
 
+    // Queue URLs advertised by LocalStack use the container's internal port.
+    protected static String mappedQueueUrl(String queueUrl) {
+        String path = java.net.URI.create(queueUrl).getRawPath();
+        return localstack.getEndpoint().resolve(path).toString();
+    }
+
     protected static String createQueue(String queueName) {
-        String url = sqsClient.createQueue(queueName).getQueueUrl();
+        String url = mappedQueueUrl(sqsClient.createQueue(queueName).getQueueUrl());
         return url;
     }
 
     protected static void createEventBus(String busName) {
-        eventBridgeClient.createEventBus()
-            .withName(busName);
+        eventBridgeClient.createEventBus(new com.amazonaws.services.eventbridge.model.CreateEventBusRequest()
+            .withName(busName));
     }
 
     protected static void putEvent(String busName, String source, String detailType, String detail) {
-        eventBridgeClient.putEvents()
+        eventBridgeClient.putEvents(new com.amazonaws.services.eventbridge.model.PutEventsRequest()
             .withEntries(new com.amazonaws.services.eventbridge.model.PutEventsRequestEntry()
                 .withEventBusName(busName)
                 .withSource(source)
                 .withDetailType(detailType)
-                .withDetail(detail));
+                .withDetail(detail)));
     }
 
     protected static void sendMessage(String queueUrl, String body) {
@@ -217,6 +207,21 @@ public abstract class BaseIntegrationTest {
         sqsClient.sendMessage(new SendMessageRequest(queueUrl, body)
             .withMessageGroupId(groupId)
             .withMessageDeduplicationId(dedupId));
+    }
+
+    protected static void exhaustReceives(String queueUrl, int maxReceives) {
+        // Release each unsuccessful delivery. The next poll triggers redrive.
+        for (int attempt = 0; attempt < maxReceives; attempt++) {
+            var batch = sqsClient.receiveMessage(new ReceiveMessageRequest(queueUrl)
+                .withMaxNumberOfMessages(10).withWaitTimeSeconds(2));
+            org.junit.jupiter.api.Assertions.assertFalse(batch.getMessages().isEmpty());
+            for (var message : batch.getMessages()) {
+                sqsClient.changeMessageVisibility(queueUrl, message.getReceiptHandle(), 0);
+            }
+        }
+        var remaining = sqsClient.receiveMessage(new ReceiveMessageRequest(queueUrl)
+            .withMaxNumberOfMessages(10).withWaitTimeSeconds(1));
+        org.junit.jupiter.api.Assertions.assertTrue(remaining.getMessages().isEmpty());
     }
 
     protected static String receiveMessage(String queueUrl) {
@@ -230,7 +235,7 @@ public abstract class BaseIntegrationTest {
     }
 
     protected static void purgeQueue(String queueUrl) {
-        sqsClient.purgeQueue(queueUrl);
+        sqsClient.purgeQueue(new com.amazonaws.services.sqs.model.PurgeQueueRequest(queueUrl));
     }
 
     protected static void sleep(long millis) {
@@ -246,26 +251,38 @@ public abstract class BaseIntegrationTest {
         String queueUrl = createQueue(queueName);
         String queueArn = String.format("arn:aws:sqs:%s:%s:%s", REGION, ACCOUNT_ID, queueName);
 
+        createQueue(queueName + "-dlq");
         sqsClient.setQueueAttributes(queueUrl, Map.of(
             "VisibilityTimeout", "30",
             "RedrivePolicy", "{\"deadLetterTargetArn\":\"" + queueArn + "-dlq\",\"maxReceiveCount\":\"3\"}"
         ));
 
         String ruleName = queueName + "-rule";
-        eventBridgeClient.putRule()
+        eventBridgeClient.putRule(new com.amazonaws.services.eventbridge.model.PutRuleRequest()
             .withName(ruleName)
             .withEventBusName(busName)
             .withEventPattern("{\"source\":[\"" + source + "\"],\"detail-type\":[\"" + detailType + "\"]}")
-            .withState("ENABLED");
+            .withState("ENABLED"));
 
-        eventBridgeClient.putTargets()
+        eventBridgeClient.putTargets(new com.amazonaws.services.eventbridge.model.PutTargetsRequest()
             .withRule(ruleName)
             .withEventBusName(busName)
             .withTargets(new com.amazonaws.services.eventbridge.model.Target()
                 .withId(queueName + "-target")
-                .withArn(queueArn));
+                .withArn(queueArn)));
 
         return queueUrl;
+    }
+
+    protected static void updateItem(String table, Map<String, AttributeValue> key,
+                                     Map<String, String> names, Map<String, AttributeValue> values,
+                                     String expression) {
+        dynamoClient.updateItem(new UpdateItemRequest()
+            .withTableName(table)
+            .withKey(key)
+            .withExpressionAttributeNames(names)
+            .withExpressionAttributeValues(values)
+            .withUpdateExpression(expression));
     }
 
     protected static String putItem(Map<String, AttributeValue> item) {

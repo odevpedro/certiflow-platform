@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -20,12 +21,18 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        bucketName = NAMESPACE + "-documents-test";
+        bucketName = NAMESPACE + "-docs-" + java.util.UUID.randomUUID();
         createBucket(bucketName);
     }
 
+    private byte[] download(String key) throws IOException {
+        try (S3Object object = s3Client.getObject(bucketName, key)) {
+            return object.getObjectContent().readAllBytes();
+        }
+    }
+
     @Test
-    void shouldUploadFileToS3() {
+    void shouldUploadFileToS3() throws IOException {
         String key = "tenant-1/documents/doc-upload-1.pdf";
         byte[] content = "conteudo do documento PDF".getBytes(StandardCharsets.UTF_8);
 
@@ -33,8 +40,7 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
 
         assertTrue(s3Client.doesObjectExist(bucketName, key));
 
-        S3Object obj = s3Client.getObject(bucketName, key);
-        byte[] retrieved = obj.getObjectContent().readAllBytes();
+        byte[] retrieved = download(key);
         assertArrayEquals(content, retrieved);
     }
 
@@ -48,7 +54,8 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
         assertNotNull(url);
         assertTrue(url.toString().contains(bucketName));
         assertTrue(url.toString().contains(key));
-        assertTrue(url.toString().contains("AWSAccessKeyId"));
+        assertTrue(url.getQuery().contains("X-Amz-Credential="));
+        assertTrue(url.getQuery().contains("X-Amz-Signature="));
     }
 
     @Test
@@ -117,12 +124,12 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
         s3Client.putObject(bucketName, key, new ByteArrayInputStream("tags".getBytes()), new ObjectMetadata());
 
         s3Client.setObjectTagging(new SetObjectTaggingRequest(bucketName, key,
-            new ObjectTagging().withTagSet(
+            new ObjectTagging(java.util.List.of(
                 new Tag("tenantId", "tenant-1"),
                 new Tag("documentType", "CERTIFICATE")
-            )));
+            ))));
 
-        GetObjectTaggingResult tags = s3Client.getObjectTagging(bucketName, key);
+        GetObjectTaggingResult tags = s3Client.getObjectTagging(new GetObjectTaggingRequest(bucketName, key));
         assertEquals(2, tags.getTagSet().size());
         assertTrue(tags.getTagSet().stream().anyMatch(t -> "tenantId".equals(t.getKey())));
     }
@@ -133,19 +140,21 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
 
         ObjectMetadata metadata = new ObjectMetadata();
         metadata.setContentType("application/pdf");
-        metadata.setContentLength(15);
+        byte[] payload = "metadata test".getBytes(StandardCharsets.UTF_8);
+        metadata.setContentLength(payload.length);
         metadata.addUserMetadata("document-id", "doc-123");
 
         s3Client.putObject(bucketName, key,
-            new ByteArrayInputStream("metadata test".getBytes()), metadata);
+            new ByteArrayInputStream(payload), metadata);
 
         ObjectMetadata retrieved = s3Client.getObjectMetadata(bucketName, key);
+        assertEquals(payload.length, retrieved.getContentLength());
         assertEquals("application/pdf", retrieved.getContentType());
         assertEquals("doc-123", retrieved.getUserMetaDataOf("document-id"));
     }
 
     @Test
-    void shouldEnforceTenantKeyIsolation() {
+    void shouldEnforceTenantKeyIsolation() throws IOException {
         String tenant1Key = "tenant-s3-a/documents/secret.pdf";
         String tenant2Key = "tenant-s3-b/documents/secret.pdf";
 
@@ -154,12 +163,10 @@ class S3DocumentStorageTest extends BaseIntegrationTest {
         s3Client.putObject(bucketName, tenant2Key,
             new ByteArrayInputStream("tenant B secret".getBytes()), new ObjectMetadata());
 
-        S3Object obj1 = s3Client.getObject(bucketName, tenant1Key);
-        String content1 = new String(obj1.getObjectContent().readAllBytes());
+        String content1 = new String(download(tenant1Key), StandardCharsets.UTF_8);
         assertEquals("tenant A secret", content1);
 
-        S3Object obj2 = s3Client.getObject(bucketName, tenant2Key);
-        String content2 = new String(obj2.getObjectContent().readAllBytes());
+        String content2 = new String(download(tenant2Key), StandardCharsets.UTF_8);
         assertEquals("tenant B secret", content2);
     }
 

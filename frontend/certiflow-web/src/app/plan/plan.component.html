@@ -16,7 +16,7 @@
           </div>
           <div class="plan-status">
             <span class="status-badge" [class.status-badge-active]="tenant.subscription?.status === 'ACTIVE'" [class.status-badge-warning]="tenant.subscription?.status === 'TRIAL'">
-              {{ tenant.subscription?.status | statusLabel }}
+              {{ (tenant.subscription?.status ?? '') | statusLabel }}
             </span>
           </div>
         </div>

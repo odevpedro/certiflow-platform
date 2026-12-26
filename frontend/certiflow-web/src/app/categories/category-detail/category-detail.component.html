@@ -66,17 +66,17 @@
         </button>
       </mat-card-header>
       <mat-card-content>
-        <div *ngIf="showAddDoc" class="mb-2">
+        <div [formGroup]="newDocForm" *ngIf="showAddDoc" class="mb-2">
           <div class="inline-edit">
             <mat-form-field appearance="outline">
               <mat-label>Document Name</mat-label>
-              <input matInput formControlName="name" placeholder="e.g. Business License" [formControl]="newDocForm.get('name')!" />
+              <input matInput formControlName="name" placeholder="e.g. Business License" />
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>File Types</mat-label>
-              <input matInput formControlName="fileTypes" placeholder=".pdf,.doc" [formControl]="newDocForm.get('fileTypes')!" />
+              <input matInput formControlName="fileTypes" placeholder=".pdf,.doc" />
             </mat-form-field>
-            <mat-checkbox formControlName="mandatory" [formControl]="newDocForm.get('mandatory')!">Mandatory</mat-checkbox>
+            <mat-checkbox formControlName="mandatory">Mandatory</mat-checkbox>
             <button mat-raised-button color="primary" (click)="addDocument()" [disabled]="newDocForm.invalid || isSubmitting">
               <mat-spinner *ngIf="isSubmitting" diameter="20"></mat-spinner>
               <span *ngIf="!isSubmitting">Add</span>

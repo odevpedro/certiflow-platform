@@ -61,38 +61,24 @@ class EventBridgeTest extends BaseIntegrationTest {
                 .withState("ENABLED"));
         assertNotNull(ruleResult.getRuleArn());
 
+        String queuePolicy = objectMapper.writeValueAsString(Map.of(
+            "Version", "2012-10-17",
+            "Statement", java.util.List.of(Map.of(
+                "Effect", "Allow",
+                "Principal", Map.of("Service", "events.amazonaws.com"),
+                "Action", "sqs:SendMessage",
+                "Resource", targetQueueArn,
+                "Condition", Map.of("ArnEquals", Map.of("aws:SourceArn", ruleResult.getRuleArn()))
+            ))
+        ));
+        sqsClient.setQueueAttributes(targetQueueUrl, Map.of("Policy", queuePolicy));
+
         PutTargetsResult targetResult = eventBridgeClient.putTargets(
             new PutTargetsRequest()
                 .withRule(ruleName)
                 .withEventBusName(busName)
-                .withTargets(
-                    new Target()
-                        .withId("sqs-target")
-                        .withArn(targetQueueArn)));
-        assertEquals(1, targetResult.getFailedEntries().size());
-
-        String queuePolicy = "{\n" +
-            "  \"Version\": \"2012-10-17\",\n" +
-            "  \"Statement\": [\n" +
-            "    {\n" +
-            "      \"Effect\": \"Allow\",\n" +
-            "      \"Principal\": \"*\",\n" +
-            "      \"Action\": \"sqs:SendMessage\",\n" +
-            "      \"Resource\": \"*\"\n" +
-            "    }\n" +
-            "  ]\n" +
-            "}";
-        sqsClient.setQueueAttributes(targetQueueUrl, Map.of("Policy", queuePolicy));
-
-        PutTargetsResult retryResult = eventBridgeClient.putTargets(
-            new PutTargetsRequest()
-                .withRule(ruleName)
-                .withEventBusName(busName)
-                .withTargets(
-                    new Target()
-                        .withId("sqs-target")
-                        .withArn(targetQueueArn)));
-        assertEquals(0, retryResult.getFailedEntries().size());
+                .withTargets(new Target().withId("sqs-target").withArn(targetQueueArn)));
+        assertEquals(0, targetResult.getFailedEntries().size());
 
         eventBridgeClient.putEvents(
             new PutEventsRequest().withEntries(

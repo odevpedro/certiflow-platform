@@ -42,7 +42,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   constructor(
     private authService: AuthService,
-    private router: Router,
+    public readonly router: Router,
     private breakpointObserver: BreakpointObserver
   ) {}
 

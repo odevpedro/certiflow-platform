@@ -28,27 +28,16 @@ class DlqAndRetryTest extends BaseIntegrationTest {
             .withAttributes(Map.of(
                 "RedrivePolicy",
                 "{\"deadLetterTargetArn\":\"" + dlqArn + "\",\"maxReceiveCount\":\"3\"}",
-                "VisibilityTimeout", "0"
+                "VisibilityTimeout", "30"
             ));
-        sourceQueueUrl = sqsClient.createQueue(createRequest).getQueueUrl();
+        sourceQueueUrl = mappedQueueUrl(sqsClient.createQueue(createRequest).getQueueUrl());
     }
 
     @Test
     void shouldSendMessageToDLQAfterMaxRetries() {
         sendMessage(sourceQueueUrl, "{\"event\":\"will-fail\",\"id\":\"1\"}");
 
-        for (int i = 0; i < 3; i++) {
-            ReceiveMessageResult result = sqsClient.receiveMessage(
-                new ReceiveMessageRequest(sourceQueueUrl)
-                    .withMaxNumberOfMessages(1)
-                    .withWaitTimeSeconds(3));
-
-            if (!result.getMessages().isEmpty()) {
-                String receiptHandle = result.getMessages().get(0).getReceiptHandle();
-                sqsClient.changeMessageVisibility(
-                    new ChangeMessageVisibilityRequest(sourceQueueUrl, receiptHandle, 0));
-            }
-        }
+        exhaustReceives(sourceQueueUrl, 3);
 
         ReceiveMessageResult dlqResult = sqsClient.receiveMessage(
             new ReceiveMessageRequest(dlqUrl)
@@ -65,18 +54,7 @@ class DlqAndRetryTest extends BaseIntegrationTest {
         sendMessage(sourceQueueUrl, "{\"event\":\"fail-1\"}");
         sendMessage(sourceQueueUrl, "{\"event\":\"fail-2\"}");
 
-        for (int i = 0; i < 3; i++) {
-            for (int j = 0; j < 2; j++) {
-                ReceiveMessageResult result = sqsClient.receiveMessage(
-                    new ReceiveMessageRequest(sourceQueueUrl)
-                        .withMaxNumberOfMessages(10)
-                        .withWaitTimeSeconds(2));
-                for (Message msg : result.getMessages()) {
-                    sqsClient.changeMessageVisibility(
-                        new ChangeMessageVisibilityRequest(sourceQueueUrl, msg.getReceiptHandle(), 0));
-                }
-            }
-        }
+        exhaustReceives(sourceQueueUrl, 3);
 
         GetQueueAttributesResult dlqAttrs = sqsClient.getQueueAttributes(
             new GetQueueAttributesRequest(dlqUrl)
@@ -89,17 +67,7 @@ class DlqAndRetryTest extends BaseIntegrationTest {
     void shouldReplayDLQMessage() {
         sendMessage(sourceQueueUrl, "{\"event\":\"replay-me\",\"value\":\"42\"}");
 
-        for (int i = 0; i < 3; i++) {
-            ReceiveMessageResult result = sqsClient.receiveMessage(
-                new ReceiveMessageRequest(sourceQueueUrl)
-                    .withMaxNumberOfMessages(1)
-                    .withWaitTimeSeconds(3));
-            if (!result.getMessages().isEmpty()) {
-                sqsClient.changeMessageVisibility(
-                    new ChangeMessageVisibilityRequest(sourceQueueUrl,
-                        result.getMessages().get(0).getReceiptHandle(), 0));
-            }
-        }
+        exhaustReceives(sourceQueueUrl, 3);
 
         ReceiveMessageResult dlqResult = sqsClient.receiveMessage(
             new ReceiveMessageRequest(dlqUrl)
@@ -134,17 +102,7 @@ class DlqAndRetryTest extends BaseIntegrationTest {
     void shouldProcessSuccessfullyAfterReplay() {
         sendMessage(sourceQueueUrl, "{\"event\":\"retry-success\",\"id\":\"123\"}");
 
-        for (int i = 0; i < 3; i++) {
-            ReceiveMessageResult result = sqsClient.receiveMessage(
-                new ReceiveMessageRequest(sourceQueueUrl)
-                    .withMaxNumberOfMessages(1)
-                    .withWaitTimeSeconds(3));
-            if (!result.getMessages().isEmpty()) {
-                sqsClient.changeMessageVisibility(
-                    new ChangeMessageVisibilityRequest(sourceQueueUrl,
-                        result.getMessages().get(0).getReceiptHandle(), 0));
-            }
-        }
+        exhaustReceives(sourceQueueUrl, 3);
 
         ReceiveMessageResult dlqResult = sqsClient.receiveMessage(
             new ReceiveMessageRequest(dlqUrl)
@@ -177,17 +135,7 @@ class DlqAndRetryTest extends BaseIntegrationTest {
     void shouldKeepMessageInDLQUntilExplicitlyRemoved() {
         sendMessage(sourceQueueUrl, "{\"event\":\"persist-in-dlq\"}");
 
-        for (int i = 0; i < 3; i++) {
-            ReceiveMessageResult result = sqsClient.receiveMessage(
-                new ReceiveMessageRequest(sourceQueueUrl)
-                    .withMaxNumberOfMessages(1)
-                    .withWaitTimeSeconds(3));
-            if (!result.getMessages().isEmpty()) {
-                sqsClient.changeMessageVisibility(
-                    new ChangeMessageVisibilityRequest(sourceQueueUrl,
-                        result.getMessages().get(0).getReceiptHandle(), 0));
-            }
-        }
+        exhaustReceives(sourceQueueUrl, 3);
 
         GetQueueAttributesResult dlqAttrsBefore = sqsClient.getQueueAttributes(
             new GetQueueAttributesRequest(dlqUrl)
@@ -222,9 +170,9 @@ class DlqAndRetryTest extends BaseIntegrationTest {
             .withAttributes(Map.of(
                 "RedrivePolicy",
                 "{\"deadLetterTargetArn\":\"" + customDlqArn + "\",\"maxReceiveCount\":\"1\"}",
-                "VisibilityTimeout", "0"
+                "VisibilityTimeout", "30"
             ));
-        String customQueueUrl = sqsClient.createQueue(customRequest).getQueueUrl();
+        String customQueueUrl = mappedQueueUrl(sqsClient.createQueue(customRequest).getQueueUrl());
 
         sendMessage(customQueueUrl, "{\"event\":\"single-retry\"}");
 
@@ -238,6 +186,7 @@ class DlqAndRetryTest extends BaseIntegrationTest {
             new ChangeMessageVisibilityRequest(customQueueUrl,
                 result.getMessages().get(0).getReceiptHandle(), 0));
 
+        assertTrue(sqsClient.receiveMessage(customQueueUrl).getMessages().isEmpty());
         ReceiveMessageResult dlqResult = sqsClient.receiveMessage(
             new ReceiveMessageRequest(customDlqUrl)
                 .withMaxNumberOfMessages(1)

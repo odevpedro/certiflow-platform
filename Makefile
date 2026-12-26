@@ -46,7 +46,7 @@ test-unit: ## Run unit tests
 	cd backend && mvn test -Dtest=*Test
 
 test-integration: ## Run integration tests
-	cd backend && mvn verify -Dskip.unit.tests=true -Dit.test=*IntegrationTest
+	mvn -f tests/integration/pom.xml verify
 
 test-e2e: ## Run E2E tests
 	cd tests/e2e && npm test
